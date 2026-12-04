@@ -47,6 +47,10 @@
   .pc { width:40px; height:58px; background:#f6f8fa; border-radius:6px; border:1px solid #d0d7de; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; font-size:17px; line-height:1.05; box-shadow:0 2px 4px #0006; }
   .pc.r { color:#d1242f; } .pc.b { color:#1f2328; }
   .acts { font:12px/1.7 var(--mono); color:#c9d1d9; }
+  .made { font-size:12px; color:#e6edf3; margin:2px 0 4px; min-height:18px; }
+  .eq { position:relative; height:18px; background:#0b2a20; border-radius:5px; overflow:hidden; margin-bottom:8px; }
+  .eq div { height:100%; opacity:.55; }
+  .eq span { position:absolute; inset:0; font:600 11px/18px var(--mono); padding-left:6px; color:#f6f8fa; }
   .acts .h { color:var(--yellow); }
   svg text { font-family: Inter, system-ui, sans-serif; }
   .log { font:12px/1.65 var(--mono); color:var(--muted); max-height:170px; overflow:auto; margin-top:8px; }
@@ -73,7 +77,7 @@
   <span class="tag">a multi-agent poker coach that doesn't trust itself</span>
   <span class="links"><a href="https://github.com/suryaj13/poker-hand-reviewer">GitHub ↗</a><a href="https://github.com/suryaj13/poker-hand-reviewer#failure-handling-the-actual-point">failure handling</a></span>
 </header>
-<p class="note">Paste a PokerStars hand history. A <b>planner</b> picks the streets worth reviewing, <b>reviewers</b> analyze them in parallel, and a <b>judge</b> rejects lazy or inconsistent reviews and sends them back with feedback. Anything still broken after the retry budget gets reported as unresolved. Use your own Anthropic API key, which stays in this tab and is sent only to api.anthropic.com. Or run the <b>demo</b>, which replays the scripted model from the test suite. That's not AI, but it's the real pipeline logic.</p>
+<p class="note">Paste a PokerStars hand history. Every street gets a <b>computed</b> made hand, draws and equity (a real hand evaluator running in your browser), and those numbers go into the prompts so the model stops guessing. A <b>planner</b> picks the streets worth reviewing, <b>reviewers</b> analyze them in parallel, and a <b>judge</b> rejects lazy or inconsistent reviews and sends them back with feedback. Anything still broken after the retry budget gets reported as unresolved. Use your own Anthropic API key, which stays in this tab and is sent only to api.anthropic.com. Or run the <b>demo</b>, which replays the scripted model from the test suite. That's not AI, but it's the real pipeline logic.</p>
 <main>
   <aside>
     <div class="card">

@@ -42,3 +42,27 @@ def test_js_parser_and_pipeline_match_python():
     assert (js["rounds"], js["unresolved"], js["errors"]) == (py["rounds"], py["unresolved"], py["errors"])
     assert [r["grade"] for r in js["reviews"]] == [r["grade"] for r in py["reviews"]]
     assert js["reviews"][-1]["better_line"] == py["reviews"][-1]["better_line"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_js_equity_matches_python():
+    import random
+
+    from handreview.equity import DECK, describe, equity, evaluate7
+
+    rng = random.Random(7)
+    hands = [rng.sample(DECK, 7) for _ in range(3000)]
+    spots = []
+    for path in HANDS:
+        h = parse_hand(path.read_text())
+        spots += [(h.hero_cards, h.board_on(s)) for s in ("preflop", "flop", "turn", "river")]
+    out = json.loads(subprocess.run(["node", str(ROOT / "docs" / "equity_parity.js")],
+                                    input=json.dumps({"hands": hands, "spots": spots}),
+                                    capture_output=True, text=True, check=True).stdout)
+    assert out["scores"] == [evaluate7(h) for h in hands]
+    for (hole, board), (desc, eq) in zip(spots, out["spots"], strict=True):
+        assert desc == describe(hole, board)
+        if len(board) >= 4:  # exact enumeration on both sides
+            assert eq == pytest.approx(equity(hole, board), abs=1e-12)
+        else:  # independent Monte Carlo runs
+            assert eq == pytest.approx(equity(hole, board, iters=20000), abs=0.02)

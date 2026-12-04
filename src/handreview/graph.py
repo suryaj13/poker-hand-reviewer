@@ -13,6 +13,7 @@ from typing import Annotated, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from .equity import describe, equity
 from .llm import LLM, LLMError, call_json
 from .parser import Hand
 
@@ -33,6 +34,14 @@ class State(TypedDict, total=False):
     round: int
     errors: Annotated[list, operator.add]
     report: dict
+
+
+def equity_line(hand: Hand, street: str) -> str:
+    """Computed facts the reviewer should use instead of guessing (equity.py)."""
+    board = hand.board_on(street)
+    eq = equity(hand.hero_cards, board)
+    return (f"Computed: hero has {describe(hand.hero_cards, board)}; "
+            f"equity vs a random hand {eq:.0%}. Use these numbers, don't guess.")
 
 
 def build_graph(llm: LLM, max_rounds: int = 2, timeout_s: float = 30.0):
@@ -68,6 +77,7 @@ def build_graph(llm: LLM, max_rounds: int = 2, timeout_s: float = 30.0):
             f"Hero: {hand.hero} holding {' '.join(hand.hero_cards)}, blinds "
             f"{hand.small_blind:g}/{hand.big_blind:g}, stacks {hand.stacks}\n"
             f"{hand.street_summary(street)}\n"
+            f"{equity_line(hand, street)}\n"
             + (f"A judge rejected your previous review: {payload['feedback']}\n"
                if payload.get("feedback") else "")
             + f"grade must be one of {sorted(GRADES)}.\n"
