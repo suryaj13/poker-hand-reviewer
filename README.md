@@ -5,6 +5,10 @@
 ![langgraph](https://img.shields.io/badge/LangGraph-multi--agent-d2a8ff)
 ![license](https://img.shields.io/badge/license-MIT-3fb950)
 
+### ▶ [try it live: paste a hand and watch the planner, reviewers and judge work](https://suryaj13.github.io/poker-hand-reviewer/)
+
+Bring your own Anthropic key (it stays in your browser), or run the no-key demo.
+
 **A multi-agent poker coach that doesn't trust itself.** Paste a hand history and a planner picks the streets worth reviewing. Reviewers analyze those streets in parallel, then a judge rejects lazy or inconsistent answers and sends them back with feedback. Anything still broken after the retry budget gets reported as unresolved instead of silently passing.
 
 <p align="center"><img src="assets/pipeline.gif" width="720" alt="pipeline run"></p>
@@ -51,7 +55,9 @@ export ANTHROPIC_API_KEY=...
 handreview data/hands/sample_1.txt
 ```
 
-Parses PokerStars-style NLHE histories.
+Parses PokerStars-style NLHE histories. Three samples live in `data/hands/`.
+
+The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a JS port of the parser and the graph: same prompts, same judge rules, same retry and timeout handling. `tests/test_web_parity.py` checks it against the Python.
 
 ## evals (roadmap)
 

@@ -1,0 +1,21 @@
+PokerStars Hand #1002: Hold'em No Limit ($0.50/$1 USD)
+Seat 1: Hero ($100 in chips)
+Seat 2: Reg ($120 in chips)
+Seat 3: Fish ($85 in chips)
+Reg: posts small blind $0.50
+Fish: posts big blind $1
+*** HOLE CARDS ***
+Dealt to Hero [Jh Jc]
+Hero: raises 2 to 3
+Reg: raises 7 to 10
+Fish: folds
+Hero: calls 7
+*** FLOP *** [Qd 8s 3h]
+Reg: bets 7
+Hero: calls 7
+*** TURN *** [Qd 8s 3h] [5c]
+Reg: bets 18
+Hero: calls 18
+*** RIVER *** [Qd 8s 3h 5c] [2d]
+Reg: bets 45
+Hero: folds

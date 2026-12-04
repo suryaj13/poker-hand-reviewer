@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><rect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%230f3d2e%22/><text x=%228%22 y=%2212.5%22 font-size=%2211%22 text-anchor=%22middle%22 fill=%22%23f6f8fa%22>♠</text></svg>">
+<title>poker-hand-reviewer · multi-agent hand review</title>
+<meta name="description" content="Paste a poker hand history. A planner, parallel reviewers and a strict judge review it, live in your browser.">
+<meta property="og:title" content="poker-hand-reviewer · multi-agent hand review">
+<meta property="og:description" content="Planner → parallel street reviewers → a judge that rejects lazy answers and retries.">
+<meta property="og:image" content="https://raw.githubusercontent.com/suryaj13/poker-hand-reviewer/main/assets/social_preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:#30363d; --fg:#e6edf3; --muted:#8b949e;
+          --green:#3fb950; --blue:#58a6ff; --purple:#d2a8ff; --orange:#f0883e; --red:#f85149; --yellow:#e3b341;
+          --felt:#0f3d2e; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color:var(--blue); text-decoration:none; }
+  header { padding:22px 28px 8px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 18px; }
+  header h1 { margin:0; font-size:26px; letter-spacing:-.02em; }
+  header .tag { color:var(--muted); font-size:15px; }
+  header .links { margin-left:auto; display:flex; gap:14px; font-size:13px; }
+  .note { color:var(--muted); font-size:13px; margin:0 28px 16px; max-width:1050px; }
+  main { display:grid; grid-template-columns:400px minmax(0,1fr); gap:16px; padding:0 28px 28px; }
+  @media (max-width:980px) { main { grid-template-columns:1fr; padding:0 14px 20px; } header { padding-left:14px; } .note { margin:0 14px 14px; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card h2 { margin:0 0 10px; font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; display:flex; gap:8px; align-items:center; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .chip { font-size:12.5px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted); cursor:pointer; background:var(--panel2); }
+  .chip.on, .chip:hover { color:var(--fg); border-color:var(--muted); }
+  textarea { width:100%; min-height:250px; background:var(--bg); border:1px solid var(--line); color:var(--fg); border-radius:10px; padding:10px; font:12px/1.5 var(--mono); resize:vertical; }
+  .parse { font:12px var(--mono); margin-top:6px; min-height:18px; }
+  .parse.ok { color:var(--green); } .parse.bad { color:var(--red); }
+  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-bottom:12px; }
+  .seg button { flex:1; background:transparent; color:var(--muted); border:0; padding:8px; cursor:pointer; font:inherit; font-size:13px; }
+  .seg button.on { background:var(--panel2); color:var(--fg); }
+  label.f { display:block; font-size:12.5px; color:var(--muted); margin:8px 0 4px; }
+  input[type=password], select { width:100%; background:var(--bg); border:1px solid var(--line); color:var(--fg); border-radius:8px; padding:8px 10px; font:13px var(--mono); }
+  .small { font-size:11.5px; color:var(--muted); margin-top:6px; }
+  .btn { width:100%; margin-top:14px; padding:12px; border-radius:10px; border:1px solid var(--green); background:var(--green); color:#04130a; font:inherit; font-weight:700; font-size:15px; cursor:pointer; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .felt { background:radial-gradient(ellipse at center, #14553f 0%, var(--felt) 70%); border:3px solid #1a6b4f; border-radius:28px; padding:18px 20px; display:grid; grid-template-columns:auto repeat(4, minmax(0,1fr)); gap:14px; }
+  @media (max-width:760px) { .felt { grid-template-columns:1fr 1fr; } }
+  .felt .st h4 { margin:0 0 6px; font-size:12.5px; color:#7ee2b8; font-weight:700; }
+  .cards { display:flex; gap:4px; min-height:62px; margin-bottom:8px; }
+  .pc { width:40px; height:58px; background:#f6f8fa; border-radius:6px; border:1px solid #d0d7de; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; font-size:17px; line-height:1.05; box-shadow:0 2px 4px #0006; }
+  .pc.r { color:#d1242f; } .pc.b { color:#1f2328; }
+  .acts { font:12px/1.7 var(--mono); color:#c9d1d9; }
+  .acts .h { color:var(--yellow); }
+  svg text { font-family: Inter, system-ui, sans-serif; }
+  .log { font:12px/1.65 var(--mono); color:var(--muted); max-height:170px; overflow:auto; margin-top:8px; }
+  .log .ok { color:var(--green); } .log .bad { color:var(--red); } .log .run { color:var(--blue); } .log .warn { color:var(--orange); }
+  .reviews { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+  .rv { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .rv .top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .rv .top b { text-transform:capitalize; }
+  .grade { margin-left:auto; font:700 11px var(--mono); text-transform:uppercase; padding:2px 8px; border-radius:999px; }
+  .g-good { background:#12261a; color:var(--green); } .g-ok { background:#0f2236; color:var(--blue); }
+  .g-mistake { background:#2d1d0b; color:var(--orange); } .g-blunder, .g-bad { background:#2a1214; color:var(--red); }
+  .rv p { margin:4px 0 0; font-size:13px; color:#c9d1d9; }
+  .rv .k { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-top:8px; }
+  .unres { margin-top:12px; padding:10px 12px; border-radius:10px; border:1px solid #f8514966; background:#2a1214; color:#ffb3ad; font-size:13px; }
+  .empty { color:var(--muted); font-size:13px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:12.5px; margin-top:12px; }
+  pre { font:11.5px/1.5 var(--mono); color:#c9d1d9; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; max-height:320px; }
+  .demo-tag { font:600 11px var(--mono); color:var(--orange); border:1px solid #f0883e66; border-radius:999px; padding:1px 8px; text-transform:none; letter-spacing:0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>poker-hand-reviewer</h1>
+  <span class="tag">a multi-agent poker coach that doesn't trust itself</span>
+  <span class="links"><a href="https://github.com/suryaj13/poker-hand-reviewer">GitHub ↗</a><a href="https://github.com/suryaj13/poker-hand-reviewer#failure-handling-the-actual-point">failure handling</a></span>
+</header>
+<p class="note">Paste a PokerStars hand history. A <b>planner</b> picks the streets worth reviewing, <b>reviewers</b> analyze them in parallel, and a <b>judge</b> rejects lazy or inconsistent reviews and sends them back with feedback. Anything still broken after the retry budget gets reported as unresolved. Use your own Anthropic API key, which stays in this tab and is sent only to api.anthropic.com. Or run the <b>demo</b>, which replays the scripted model from the test suite. That's not AI, but it's the real pipeline logic.</p>
+<main>
+  <aside>
+    <div class="card">
+      <h2>hand history</h2>
+      <div class="chips" id="samples"></div>
+      <textarea id="hand" spellcheck="false"></textarea>
+      <div class="parse" id="parse"></div>
+    </div>
+    <div class="card">
+      <h2>reviewer</h2>
+      <div class="seg" id="mode"><button data-m="demo" class="on">demo (scripted)</button><button data-m="live">real model (your key)</button></div>
+      <div id="live-opts" style="display:none">
+        <label class="f">Anthropic API key</label>
+        <input type="password" id="key" placeholder="sk-ant-…" autocomplete="off">
+        <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> remember on this device (localStorage)</label>
+        <label class="f">model</label>
+        <select id="model"><option>claude-sonnet-5-5</option><option>claude-haiku-5-5</option><option>claude-opus-5-5</option></select>
+      </div>
+      <label class="f">judge retry budget (max_rounds): <b id="v-rounds" style="color:var(--blue);font-family:var(--mono)">2</b></label>
+      <input type="range" id="rounds" min="1" max="4" value="2" style="width:100%;accent-color:var(--blue)">
+      <button class="btn" id="go">review this hand</button>
+      <div class="small" id="modehint"></div>
+    </div>
+  </aside>
+  <section>
+    <div class="card"><h2>table</h2><div class="felt" id="felt"></div></div>
+    <div class="card">
+      <h2>pipeline <span id="demotag"></span></h2>
+      <svg id="graph" viewBox="0 0 900 250" width="100%"></svg>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="card">
+      <h2>review</h2>
+      <div id="report"><div class="empty">hit "review this hand" to run the pipeline.</div></div>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

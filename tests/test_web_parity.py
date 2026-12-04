@@ -1,0 +1,44 @@
+"""The browser app (docs/engine.js) must parse hands and run the pipeline like the Python."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from test_graph import ScriptedLLM, good
+
+from handreview.graph import review_hand
+from handreview.parser import parse_hand
+
+ROOT = Path(__file__).resolve().parents[1]
+HANDS = sorted((ROOT / "data" / "hands").glob("sample_*.txt"))
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_js_parser_and_pipeline_match_python():
+    out = json.loads(subprocess.run(["node", str(ROOT / "docs" / "parity.js"), *map(str, HANDS)],
+                                    capture_output=True, text=True, check=True).stdout)
+    for path, js in zip(HANDS, out["hands"], strict=True):
+        py = parse_hand(path.read_text())
+        assert (js["id"], js["small_blind"], js["big_blind"]) == (py.id, py.small_blind, py.big_blind)
+        assert (js["stacks"], js["hero"], js["hero_cards"], js["board"]) == (
+            py.stacks, py.hero, py.hero_cards, py.board)
+        assert js["actions"] == {s: [[a.player, a.verb, a.amount] for a in acts]
+                                 for s, acts in py.actions.items()}
+    for path in HANDS:
+        assert (ROOT / "docs" / "hands" / path.name).read_text() == path.read_text()
+
+    lazy_turn = json.dumps({"street": "turn", "hero_action": "check", "grade": "meh",
+                            "reason": "?", "better_line": ""})
+    lazy_river = json.dumps({"street": "river", "hero_action": "fold", "grade": "mistake",
+                             "reason": "bad fold", "better_line": ""})
+    fixed_river = good("river", "mistake").replace(
+        '"better_line": ""', '"better_line": "call, villain bluffs missed draws here"')
+    llm = ScriptedLLM(["flop", "turn", "river"], {
+        "flop": [good("flop")], "turn": [lazy_turn], "river": [lazy_river, fixed_river]})
+    py = review_hand(parse_hand(HANDS[0].read_text()), llm, max_rounds=2)
+    js = out["report"]
+    assert (js["rounds"], js["unresolved"], js["errors"]) == (py["rounds"], py["unresolved"], py["errors"])
+    assert [r["grade"] for r in js["reviews"]] == [r["grade"] for r in py["reviews"]]
+    assert js["reviews"][-1]["better_line"] == py["reviews"][-1]["better_line"]
