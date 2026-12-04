@@ -157,6 +157,7 @@ export async function reviewHand(hand, llm, { maxRounds = 2, timeoutS = 30, emit
       const prompt = `Review hero's play on the ${street} only.\n` +
         `Hero: ${hand.hero} holding ${hand.heroCards.join(" ")}, blinds ${fmt(hand.smallBlind)}/${fmt(hand.bigBlind)}, stacks ${pyDict(hand.stacks)}\n` +
         `${streetSummary(hand, street)}\n` +
+        `${equityLine(hand, street)}\n` +
         (feedback[street] ? `A judge rejected your previous review: ${feedback[street]}\n` : "") +
         `grade must be one of ${pyList(GRADES)}.\n` + 'Return JSON: {"street", "hero_action", "grade", "reason", "better_line"}';
       try {
@@ -212,3 +213,106 @@ export function scriptedDemoLLM({ delayMs = 600 } = {}) {
     return script[Math.min(n, script.length - 1)];
   };
 }
+
+// -- hand evaluation + equity (mirrors src/handreview/equity.py) ----------------------------
+const RANKS = "23456789TJQKA", SUITS = "cdhs";
+const CATEGORIES = ["high card", "one pair", "two pair", "three of a kind", "straight", "flush",
+  "full house", "four of a kind", "straight flush"];
+export const DECK = [...RANKS].flatMap((r) => [...SUITS].map((s) => r + s));
+const cardOf = (c) => [RANKS.indexOf(c[0].toUpperCase()), SUITS.indexOf(c[1].toLowerCase())];
+
+function straightHigh(mask) {
+  const bits = (mask << 1) | ((mask >> 12) & 1);
+  for (let hi = 12; hi >= 3; hi--) if (((bits >> (hi - 3)) & 0b11111) === 0b11111) return hi;
+  return -1;
+}
+
+export function evaluate7(cards) {
+  const counts = new Array(13).fill(0), suits = [[], [], [], []];
+  for (const c of cards) { const [r, s] = cardOf(c); counts[r]++; suits[s].push(r); }
+  const score = (cat, kick) => { let v = cat; const k = [...kick, 0, 0, 0, 0, 0].slice(0, 5); for (const x of k) v = v * 16 + x; return v; };
+  for (const s of suits) if (s.length >= 5) { const hi = straightHigh(s.reduce((m, r) => m | (1 << r), 0)); if (hi >= 0) return score(8, [hi]); }
+  const byCount = [];
+  for (let r = 12; r >= 0; r--) if (counts[r]) byCount.push([counts[r], r]);
+  byCount.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  if (byCount[0][0] === 4) {
+    const quad = byCount[0][1];
+    let kick = -1; for (let r = 12; r >= 0; r--) if (counts[r] && r !== quad) { kick = r; break; }
+    return score(7, [quad, kick]);
+  }
+  const trips = byCount.filter(([c]) => c === 3).map(([, r]) => r), pairs = byCount.filter(([c]) => c === 2).map(([, r]) => r);
+  if (trips.length && (trips.length > 1 || pairs.length)) return score(6, [trips[0], Math.max(...trips.slice(1), ...pairs)]);
+  for (const s of suits) if (s.length >= 5) return score(5, [...s].sort((a, b) => b - a).slice(0, 5));
+  const hi = straightHigh(counts.reduce((m, c, r) => (c ? m | (1 << r) : m), 0));
+  if (hi >= 0) return score(4, [hi]);
+  const singles = []; for (let r = 12; r >= 0; r--) if (counts[r] === 1) singles.push(r);
+  if (trips.length) return score(3, [trips[0], ...singles.slice(0, 2)]);
+  if (pairs.length >= 2) {
+    const rest = []; for (let r = 12; r >= 0; r--) if (counts[r] && r !== pairs[0] && r !== pairs[1]) rest.push(r);
+    return score(2, [pairs[0], pairs[1], ...rest.slice(0, 1)]);
+  }
+  if (pairs.length) return score(1, [pairs[0], ...singles.slice(0, 3)]);
+  return score(0, singles.slice(0, 5));
+}
+
+export function drawsOf(hole, board) {
+  if (!board.length || board.length >= 5) return [];
+  const cards = [...hole, ...board].map(cardOf), out = [];
+  for (let s = 0; s < 4; s++) if (cards.filter(([, x]) => x === s).length === 4 && hole.some((c) => cardOf(c)[1] === s)) out.push("flush draw");
+  const mask = cards.reduce((m, [r]) => m | (1 << r), 0);
+  if (straightHigh(mask) < 0) {
+    const completing = [...Array(13).keys()].filter((r) => !((mask >> r) & 1) && straightHigh(mask | (1 << r)) >= 0);
+    if (completing.length >= 2) out.push("open-ended straight draw"); else if (completing.length) out.push("gutshot straight draw");
+  }
+  return out;
+}
+
+function made(hole, board) {
+  const v = evaluate7([...hole, ...board]), cat = Math.floor(v / 2 ** 20), top = Math.floor(v / 2 ** 16) % 16;
+  if ([1, 3, 7].includes(cat)) return `${CATEGORIES[cat]} (${RANKS[top]}s)`;
+  if (cat === 2) return `two pair (${RANKS[top]}s and ${RANKS[Math.floor(v / 2 ** 12) % 16]}s)`;
+  if (cat === 4 || cat === 8) return `${CATEGORIES[cat]} (${RANKS[top]}-high)`;
+  return CATEGORIES[cat];
+}
+
+export function describe(hole, board) {
+  if (!board.length) {
+    const [a, b] = hole.map((c) => cardOf(c)[0]).sort((x, y) => y - x);
+    const kind = a === b ? "pocket pair" : cardOf(hole[0])[1] === cardOf(hole[1])[1] ? "suited" : "offsuit";
+    return `${RANKS[a]}${RANKS[b]} ${kind}`;
+  }
+  const extra = drawsOf(hole, board);
+  return made(hole, board) + (extra.length ? ` + ${extra.join(" + ")}` : "");
+}
+
+function combos(arr, k, start = 0, cur = [], out = []) {
+  if (cur.length === k) { out.push([...cur]); return out; }
+  for (let i = start; i < arr.length; i++) { cur.push(arr[i]); combos(arr, k, i + 1, cur, out); cur.pop(); }
+  return out;
+}
+
+export function equity(hero, board, iters = 3000, seed = 0) {
+  const dead = new Set([...hero, ...board]), deck = DECK.filter((c) => !dead.has(c)), need = 5 - board.length;
+  let win = 0, total = 0;
+  const tally = (v, b) => { const h = evaluate7([...hero, ...b]), w = evaluate7([...v, ...b]); win += h > w ? 1 : h === w ? 0.5 : 0; total++; };
+  if (need <= 1) {
+    for (const v of combos(deck, 2)) {
+      const rest = deck.filter((c) => c !== v[0] && c !== v[1]);
+      for (const run of combos(rest, need)) tally(v, [...board, ...run]);
+    }
+    return win / total;
+  }
+  let a = (seed + 1) >>> 0;
+  const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let i = 0; i < iters; i++) {
+    const d = [...deck];
+    for (let j = 0; j < 2 + need; j++) { const k = j + Math.floor(rnd() * (d.length - j)); [d[j], d[k]] = [d[k], d[j]]; }
+    tally(d.slice(0, 2), [...board, ...d.slice(2, 2 + need)]);
+  }
+  return win / total;
+}
+
+export const equityLine = (hand, street) => {
+  const board = boardOn(hand, street);
+  return `Computed: hero has ${describe(hand.heroCards, board)}; equity vs a random hand ${Math.round(100 * equity(hand.heroCards, board))}%. Use these numbers, don't guess.`;
+};

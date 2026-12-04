@@ -1,5 +1,5 @@
-import { ParseError, anthropicLLM, boardOn, parseHand, potByStreet, reviewHand, scriptedDemoLLM,
-         streetsPlayed } from "./engine.js";
+import { ParseError, anthropicLLM, boardOn, describe, equity, parseHand, potByStreet, reviewHand,
+         scriptedDemoLLM, streetsPlayed } from "./engine.js";
 
 const $ = (id) => document.getElementById(id);
 const SAMPLES = [
@@ -46,7 +46,12 @@ function renderTable() {
   const streets = streetsPlayed(hand).map((s) => {
     const b = boardOn(hand, s), shown = s === "flop" ? b : s === "preflop" ? [] : b.slice(-1);
     const acts = hand.actions[s].map((a) => `<div class="${a.player === hand.hero ? "h" : ""}">${esc(a.player)} ${a.verb}${a.amount ? `${a.verb === "raises" ? " to" : ""} ${money(a.amount)}` : ""}</div>`).join("");
-    return `<div class="st"><h4>${s} · pot ${money(pots[s])}</h4><div class="cards">${shown.map(card).join("")}</div><div class="acts">${acts}</div></div>`;
+    const eq = equity(hand.heroCards, b), pct = Math.round(eq * 100);
+    const col = pct >= 65 ? "var(--green)" : pct >= 45 ? "var(--yellow)" : "var(--red)";
+    return `<div class="st"><h4>${s} · pot ${money(pots[s])}</h4><div class="cards">${shown.map(card).join("")}</div>
+      <div class="made">${esc(describe(hand.heroCards, b))}</div>
+      <div class="eq" title="hero equity vs a uniformly random hand"><div style="width:${pct}%;background:${col}"></div><span>${pct}% equity vs random</span></div>
+      <div class="acts">${acts}</div></div>`;
   }).join("");
   $("felt").innerHTML = `<div class="st"><h4>${esc(hand.hero)} (hero) · ${money(hand.smallBlind)}/${money(hand.bigBlind)}</h4><div class="cards">${hand.heroCards.map(card).join("")}</div>
     <div class="acts">${Object.entries(hand.stacks).map(([n, s]) => `<div class="${n === hand.hero ? "h" : ""}">${esc(n)} ${money(s)}</div>`).join("")}</div></div>${streets}`;

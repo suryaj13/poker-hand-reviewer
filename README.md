@@ -35,6 +35,16 @@ graph LR;
     finalize --> e([end]);
 ```
 
+## the reviewer gets computed facts, not vibes
+
+LLMs are bad at poker math, so the pipeline doesn't ask them to do any. Before a street is reviewed, `equity.py` computes hero's made hand, draws and equity vs a random hand: exact enumeration on the turn and river, seeded Monte Carlo before that. Those numbers go straight into the prompt:
+
+```
+Computed: hero has high card + flush draw + open-ended straight draw; equity vs a random hand 62%. Use these numbers, don't guess.
+```
+
+The 7-card evaluator is checked against brute-force best-of-5 on random hands. The browser app runs a JS port that has to match it exactly on 3,000 random hands (`tests/test_web_parity.py`).
+
 ## failure handling (the actual point)
 
 | failure | what happens |
@@ -72,7 +82,8 @@ The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a J
 
 - [ ] 50-hand labeled set (grades from a solver or a human coach) + agreement metric
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
-- [ ] equity calculator tool so the reviewer stops guessing at numbers
+- [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
+- [ ] equity vs a range inferred from villain's actions (not just a random hand)
 - [ ] trace logging (per-node latency, retries, token cost)
 - [ ] batch mode over a full session export
 
