@@ -26,7 +26,7 @@ graph LR;
     start([start]) --> plan(plan);
     plan -.->|Send, one per street| review_street(review_street);
     review_street --> judge(judge);
-    judge -.->|rejected and round < max_rounds| review_street;
+    judge -.->|rejected, rounds left| review_street;
     judge -.->|all ok or out of rounds| finalize(finalize);
     finalize --> e([end]);
 ```
