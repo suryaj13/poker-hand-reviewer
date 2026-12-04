@@ -1,0 +1,30 @@
+[project]
+name = "poker-hand-reviewer"
+version = "0.1.0"
+description = "Multi-agent NLHE hand review: planner, parallel street reviewers, and a judge that rejects bad answers."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Surya Jagarlamudi", email = "tosuryaj@gmail.com" }]
+dependencies = ["langgraph>=1.0"]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.40"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+handreview = "handreview.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
