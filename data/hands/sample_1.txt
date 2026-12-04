@@ -1,0 +1,19 @@
+PokerStars Hand #1001: Hold'em No Limit ($1/$2 USD)
+Seat 1: Hero ($200 in chips)
+Seat 2: Villain ($180 in chips)
+Hero: posts small blind $1
+Villain: posts big blind $2
+*** HOLE CARDS ***
+Dealt to Hero [Ah Kd]
+Hero: raises 4 to 6
+Villain: calls 4
+*** FLOP *** [Ks 7d 2c]
+Villain: checks
+Hero: bets 8
+Villain: calls 8
+*** TURN *** [Ks 7d 2c] [9h]
+Villain: checks
+Hero: checks
+*** RIVER *** [Ks 7d 2c 9h] [Qs]
+Villain: bets 30
+Hero: folds
