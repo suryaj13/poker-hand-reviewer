@@ -1,13 +1,34 @@
-# poker-hand-reviewer
+![poker-hand-reviewer](assets/banner.png)
 
 ![ci](https://github.com/suryaj13/poker-hand-reviewer/actions/workflows/ci.yml/badge.svg)
+![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
+![langgraph](https://img.shields.io/badge/LangGraph-multi--agent-d2a8ff)
+![license](https://img.shields.io/badge/license-MIT-3fb950)
 
 **A multi-agent poker coach that doesn't trust itself.** Paste a hand history and a planner picks the streets worth reviewing. Reviewers analyze those streets in parallel, then a judge rejects lazy or inconsistent answers and sends them back with feedback. Anything still broken after the retry budget gets reported as unresolved instead of silently passing.
 
-```
-plan ──Send per street──> review_street (parallel) ──> judge ──┬─> finalize
-                                 ^                              │
-                                 └──── retry rejected streets ──┘  (≤ max_rounds)
+<p align="center"><img src="assets/pipeline.gif" width="720" alt="pipeline run"></p>
+
+### input: a raw hand history, parsed
+
+![hand replay](assets/hand_replay.png)
+
+### a real run of the graph
+
+Here the planner picks flop, turn and river. All three reviewers run in parallel. The judge rejects the river review ("mistake" with no better line) and the turn review (invalid grade), and sends just those two back with feedback. The river comes back fixed. The turn is still broken after `max_rounds=2`, so it lands in `report.unresolved` instead of quietly passing.
+
+![retry trace](assets/retry_trace.png)
+
+This is the compiled graph, exported with `get_graph().draw_mermaid()`:
+
+```mermaid
+graph LR;
+    start([start]) --> plan(plan);
+    plan -.->|Send, one per street| review_street(review_street);
+    review_street --> judge(judge);
+    judge -.->|rejected and round < max_rounds| review_street;
+    judge -.->|all ok or out of rounds| finalize(finalize);
+    finalize --> e([end]);
 ```
 
 ## failure handling (the actual point)
@@ -48,5 +69,7 @@ Parses PokerStars-style NLHE histories.
 - [ ] equity calculator tool so the reviewer stops guessing at numbers
 - [ ] trace logging (per-node latency, retries, token cost)
 - [ ] batch mode over a full session export
+
+Figures regenerate from real parser and graph runs: `pip install -e ".[dev,viz]" && python scripts/make_figures.py`. The trace uses the scripted LLM from the test suite, so no API key is needed.
 
 MIT licensed.
