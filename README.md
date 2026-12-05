@@ -43,6 +43,14 @@ LLMs are bad at poker math, so the pipeline doesn't ask them to do any. Before a
 Computed: hero has high card + flush draw + open-ended straight draw; equity vs a random hand 62%. Use these numbers, don't guess.
 ```
 
+Equity vs a random hand is too generous once villain shows strength, so `ranges.py` also infers villain's likely range from the action: villain's last preflop action (open, call, 3-bet, call vs 3-bet, 4-bet) picks a preset range, then each postflop bet, raise or call drops the combos that miss the board (no improvement, no draw). Only actions before hero's decision count. On `sample_2.txt` (hero's JJ vs a 3-bettor on Qd 8s 3h), the flop prompt becomes:
+
+```
+Computed: hero has one pair (Js); equity vs a random hand 76%; equity vs Reg's likely range (3-bet preflop, then bet flop, 25 combos) 30%. Use these numbers, don't guess.
+```
+
+The presets are hand-written, not solver output, and the postflop filter models no bluffs, so the range number leans pessimistic. The prompt says which range it assumed so the reviewer can weigh it. (Seed 0; exact on turn and river, 3,000-sample Monte Carlo before that.)
+
 The 7-card evaluator is checked against brute-force best-of-5 on random hands. The browser app runs a JS port that has to match it exactly on 3,000 random hands (`tests/test_web_parity.py`).
 
 ## failure handling (the actual point)
@@ -67,7 +75,7 @@ handreview data/hands/sample_1.txt
 
 Parses PokerStars-style NLHE histories. Three samples live in `data/hands/`.
 
-The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a JS port of the parser and the graph: same prompts, same judge rules, same retry and timeout handling. `tests/test_web_parity.py` checks it against the Python.
+The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a JS port of the parser and the graph: same prompts (except the villain-range equity, not ported yet), same judge rules, same retry and timeout handling. `tests/test_web_parity.py` checks it against the Python.
 
 ## evals (roadmap)
 
@@ -84,6 +92,7 @@ The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a J
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)
+  - done in the Python pipeline (`ranges.py`: range notation parser, preflop presets by action, postflop narrowing, exact/MC equity vs range, fed into review prompts); the browser app still shows equity vs a random hand only, JS port pending
 - [ ] trace logging (per-node latency, retries, token cost)
 - [ ] batch mode over a full session export
 
