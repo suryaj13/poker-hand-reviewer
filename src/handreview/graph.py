@@ -16,6 +16,7 @@ from langgraph.types import Send
 from .equity import describe, equity
 from .llm import LLM, LLMError, call_json
 from .parser import Hand
+from .ranges import equity_vs_range, infer_range
 
 REVIEW_KEYS = {"street", "hero_action", "grade", "reason", "better_line"}
 GRADES = {"good", "ok", "mistake", "blunder"}
@@ -40,8 +41,14 @@ def equity_line(hand: Hand, street: str) -> str:
     """Computed facts the reviewer should use instead of guessing (equity.py)."""
     board = hand.board_on(street)
     eq = equity(hand.hero_cards, board)
-    return (f"Computed: hero has {describe(hand.hero_cards, board)}; "
-            f"equity vs a random hand {eq:.0%}. Use these numbers, don't guess.")
+    line = (f"Computed: hero has {describe(hand.hero_cards, board)}; "
+            f"equity vs a random hand {eq:.0%}")
+    vr = infer_range(hand, street)
+    if vr is not None:
+        req = equity_vs_range(hand.hero_cards, board, vr.combos)
+        line += (f"; equity vs {vr.villain}'s likely range ({vr.label()}, "
+                 f"{len(vr.combos)} combos) {req:.0%}")
+    return line + ". Use these numbers, don't guess."
 
 
 def build_graph(llm: LLM, max_rounds: int = 2, timeout_s: float = 30.0):
