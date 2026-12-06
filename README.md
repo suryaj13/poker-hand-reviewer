@@ -92,8 +92,15 @@ The baselines need no model: always call, always fold, a coin, pot odds against 
 | always call | 50.0% | 6.69 (5.38 to 8.10) | 100% | baseline |
 | coin flip | 50.0% | 10.97 (8.97 to 13.08) | 50% | baseline |
 | always fold | 50.0% | 15.25 (11.01 to 19.89) | 0% | baseline |
-
-No model has been run yet. Only the baselines are real numbers so far.
+| **llm7:Inkling-Small** (history) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.17s median, 200 unanswered |
+| **llm7:Inkling-Small** (facts) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.17s median, 200 unanswered |
+| **llm7:Inkling-Small** (read) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.17s median, 200 unanswered |
+| **llm7:Qwen3.8-Flash** (history) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.17s median, 200 unanswered |
+| **llm7:Qwen3.8-Flash** (facts) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.16s median, 200 unanswered |
+| **llm7:Qwen3.8-Flash** (read) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.16s median, 200 unanswered |
+| **llm7:Voxtral-Mini-3B-2507** (history) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.15s median, 200 unanswered |
+| **llm7:Voxtral-Mini-3B-2507** (facts) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.16s median, 200 unanswered |
+| **llm7:Voxtral-Mini-3B-2507** (read) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 0.16s median, 200 unanswered |
 <!-- benchmark:end -->
 
 ```bash
