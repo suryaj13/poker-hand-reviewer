@@ -10,12 +10,14 @@ dependencies = ["langgraph>=1.0"]
 
 [project.optional-dependencies]
 anthropic = ["anthropic>=0.40"]
-dev = ["pytest>=8", "ruff>=0.5"]
+serve = ["fastapi>=0.110", "uvicorn>=0.29"]
+dev = ["pytest>=8", "ruff>=0.5", "fastapi>=0.110", "httpx>=0.27"]
 viz = ["matplotlib>=3.8", "pillow>=10"]
 
 [project.scripts]
 handreview = "handreview.cli:main"
 handreview-bench = "handreview.bench:main"
+handreview-serve = "handreview.service:main"
 
 [build-system]
 requires = ["setuptools>=68"]

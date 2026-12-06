@@ -31,8 +31,8 @@ def call_json(
     backoff_s: float = 0.5,
     sleep: Callable[[float], None] = time.sleep,
 ) -> dict:
-    """Call `llm`, parse a JSON object, check `required` keys. Retries on timeout, bad JSON,
-    or missing keys, feeding the failure reason back into the next attempt."""
+    """Call `llm`, parse a JSON object, check `required` keys. Retries on timeout, a provider
+    error, bad JSON, or missing keys, feeding the failure reason back into the next attempt."""
     reasons: list[str] = []
     for attempt in range(retries + 1):
         full = prompt if not reasons else f"{prompt}\n\nYour last answer failed: {reasons[-1]}. Fix it."
@@ -50,6 +50,8 @@ def call_json(
             reasons.append(f"attempt {attempt + 1}: timed out after {timeout_s}s")
         except (ValueError, json.JSONDecodeError) as e:
             reasons.append(f"attempt {attempt + 1}: {e}")
+        except Exception as e:  # noqa: BLE001 - a provider error (HTTP 5xx, dropped connection) is one more failed attempt
+            reasons.append(f"attempt {attempt + 1}: {type(e).__name__}: {e}")
         if attempt < retries:
             sleep(backoff_s * 2**attempt)
     raise LLMError(reasons)
@@ -70,13 +72,18 @@ class AnthropicLLM:
         self._client = anthropic.Anthropic()
         self.model, self.max_tokens = model, max_tokens
 
-    def __call__(self, prompt: str) -> str:
+    def complete(self, prompt: str) -> tuple[str, dict]:
+        """The reply plus this call's token counts (the tracer uses this; `__call__` drops them)."""
         msg = self._client.messages.create(
             model=self.model,
             max_tokens=self.max_tokens,
             messages=[{"role": "user", "content": prompt}],
         )
-        return msg.content[0].text
+        return msg.content[0].text, {"prompt_tokens": msg.usage.input_tokens,
+                                     "completion_tokens": msg.usage.output_tokens}
+
+    def __call__(self, prompt: str) -> str:
+        return self.complete(prompt)[0]
 
 
 class OpenAICompatLLM:
@@ -95,6 +102,10 @@ class OpenAICompatLLM:
         self._sleep, self._open, self._request = sleep, opener or urllib.request.urlopen, urllib.request.Request
 
     def __call__(self, prompt: str) -> str:
+        return self.complete(prompt)[0]
+
+    def complete(self, prompt: str) -> tuple[str, dict]:
+        """The reply plus this call's token counts."""
         import urllib.error
 
         body = json.dumps({"model": self.model, "max_tokens": self.max_tokens, "temperature": self.temperature,
@@ -112,7 +123,9 @@ class OpenAICompatLLM:
                 self.usage["calls"] += 1
                 self.usage["prompt_tokens"] += use.get("prompt_tokens", 0) or 0
                 self.usage["completion_tokens"] += use.get("completion_tokens", 0) or 0
-                return data["choices"][0]["message"]["content"] or ""
+                return (data["choices"][0]["message"]["content"] or "",
+                        {"prompt_tokens": use.get("prompt_tokens", 0) or 0,
+                         "completion_tokens": use.get("completion_tokens", 0) or 0})
             except urllib.error.HTTPError as e:
                 last = f"HTTP {e.code}"
                 if e.code not in (408, 429) and e.code < 500:
