@@ -101,6 +101,11 @@ def baselines(spots: list[dict]) -> dict[str, dict]:
     return out
 
 
+def refused(detail: str) -> bool:
+    """The provider turned the request away (bad or missing key), so no later call can succeed."""
+    return "HTTP 401" in detail or "HTTP 403" in detail
+
+
 def run_model(spec: str, llm: LLM, spots: list[dict], conditions=CONDITIONS, rpm: float = 0.0,
               out_dir: Path = RESULTS, sleep: Callable[[float], None] = time.sleep,
               clock: Callable[[], float] = time.monotonic, log=print) -> dict:
@@ -113,6 +118,8 @@ def run_model(spec: str, llm: LLM, spots: list[dict], conditions=CONDITIONS, rpm
     if log_path.exists():
         for line in log_path.read_text().splitlines():
             row = json.loads(line)
+            if row["action"] is None and refused(row["detail"]):
+                continue  # never an answer from the model; ask again
             done[(row["condition"], row["spot"])] = row
     gap, last = (60.0 / rpm if rpm else 0.0), None
     with log_path.open("a") as f:
@@ -124,6 +131,9 @@ def run_model(spec: str, llm: LLM, spots: list[dict], conditions=CONDITIONS, rpm
                     sleep(gap - (clock() - last))
                 last = clock()
                 action, detail = decide(llm, spot, cond)
+                if action is None and refused(detail):
+                    # stop here: scoring 600 refusals as 600 wrong answers would be a made-up result
+                    raise RuntimeError(f"{spec}: the provider refused the request, nothing was scored ({detail})")
                 row = {"condition": cond, "spot": spot["id"], "action": action, "detail": detail,
                        "seconds": round(clock() - last, 3)}
                 done[(cond, spot["id"])] = row
