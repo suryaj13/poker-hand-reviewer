@@ -3,7 +3,7 @@
     anthropic:claude-sonnet-5-5
     openrouter:meta-llama/llama-3.3-70b-instruct:free
     groq:llama-3.3-70b-versatile
-    llm7:gpt-4.1-nano-2025-04-14          (no key)
+    llm7:gpt-4.1-nano-2025-04-14          (LLM7_API_KEY, free)
     ollama:qwen2.5:7b                     (local, no key)
     custom:my-model                       (HANDREVIEW_BASE_URL / HANDREVIEW_API_KEY)
 
@@ -25,7 +25,6 @@ class Provider:
     base_url: str
     key_env: str | None  # None = no key needed
     note: str
-    keyless_token: str | None = None  # sent as the bearer token when the gateway wants a placeholder
 
 
 PROVIDERS: dict[str, Provider] = {
@@ -35,8 +34,7 @@ PROVIDERS: dict[str, Provider] = {
     "groq": Provider("https://api.groq.com/openai/v1", "GROQ_API_KEY", "free tier with a key"),
     "gemini": Provider("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY",
                        "free tier with a key"),
-    "llm7": Provider("https://api.llm7.io/v1", None, "keyless gateway, shared anonymous rate limit",
-                     keyless_token="unused"),
+    "llm7": Provider("https://api.llm7.io/v1", "LLM7_API_KEY", "free key from dash.llm7.io"),
     "ollama": Provider("http://localhost:11434/v1", None, "local models"),
 }
 
@@ -58,7 +56,7 @@ def _endpoint(provider: str) -> tuple[str, str | None]:
         raise ValueError(f"unknown provider {provider!r}; known: anthropic, custom, {', '.join(PROVIDERS)}")
     p = PROVIDERS[provider]
     if p.key_env is None:
-        return p.base_url, p.keyless_token
+        return p.base_url, None
     key = os.environ.get(p.key_env)
     if not key:
         raise ValueError(f"{provider}: set {p.key_env}")
