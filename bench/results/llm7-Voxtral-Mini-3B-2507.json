@@ -1,0 +1,113 @@
+{
+ "model": "llm7:Voxtral-Mini-3B-2507",
+ "conditions": {
+  "history": {
+   "n": 200,
+   "accuracy": 0.0,
+   "ev_loss_bb": 21.9391,
+   "ev_loss_ci95": [
+    17.9465,
+    26.1535
+   ],
+   "call_rate": 0.5,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 20.0419
+    },
+    "maniac": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 26.3644
+    },
+    "nit": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 26.9963
+    },
+    "station": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 13.7034
+    },
+    "tag": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 22.5896
+    }
+   },
+   "no_answer": 200,
+   "median_seconds": 0.15
+  },
+  "facts": {
+   "n": 200,
+   "accuracy": 0.0,
+   "ev_loss_bb": 21.9391,
+   "ev_loss_ci95": [
+    17.9465,
+    26.1535
+   ],
+   "call_rate": 0.5,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 20.0419
+    },
+    "maniac": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 26.3644
+    },
+    "nit": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 26.9963
+    },
+    "station": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 13.7034
+    },
+    "tag": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 22.5896
+    }
+   },
+   "no_answer": 200,
+   "median_seconds": 0.16
+  },
+  "read": {
+   "n": 200,
+   "accuracy": 0.0,
+   "ev_loss_bb": 21.9391,
+   "ev_loss_ci95": [
+    17.9465,
+    26.1535
+   ],
+   "call_rate": 0.5,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 20.0419
+    },
+    "maniac": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 26.3644
+    },
+    "nit": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 26.9963
+    },
+    "station": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 13.7034
+    },
+    "tag": {
+     "accuracy": 0.0,
+     "ev_loss_bb": 22.5896
+    }
+   },
+   "no_answer": 200,
+   "median_seconds": 0.16
+  }
+ },
+ "usage": {
+  "calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "retries": 0
+ }
+}
