@@ -107,6 +107,28 @@ Runs are resumable (every decision is appended to `bench/results/*.jsonl`), an a
 
 Limits: river call-or-fold only, heads-up, against scripted bots rather than people, and one prompt per spot at temperature 0. It measures bluff-catching against known player types, not poker in general.
 
+## run it as a service, with every model call traced
+
+```bash
+pip install -e ".[serve]"
+HANDREVIEW_MODELS=llm7:gpt-4.1-nano-2025-04-14,anthropic:claude-sonnet-5-5 handreview-serve   # or: docker build -t handreview . && docker run -p 8000:8000 handreview
+curl -s localhost:8000/review -H 'content-type: application/json' \
+     -d "$(jq -Rs '{hand: .}' data/hands/sample_1.txt)"
+```
+
+| endpoint | what it returns |
+|---|---|
+| `POST /review` | the report, plus a trace: one row per model call with its node (`plan`, `review:flop`, ...), seconds, tokens and cost |
+| `GET /reviews`, `GET /reviews/{id}` | stored requests and their full call traces (SQLite) |
+| `GET /metrics` | per model: reviews, failures, reviews that ended with unresolved streets, p50/p95 wall time, calls and tokens per review, cost per review |
+| `GET /healthz`, `/docs` | liveness and the OpenAPI page |
+
+Keys live in the server's environment and never come from the request; `HANDREVIEW_MODELS` is the allowlist a caller may choose from. A provider error on one street is one failed attempt for that street (retried, then reported as unresolved), not a failed request.
+
+**Cost is never guessed.** Free and local providers cost zero. For anything else, set `HANDREVIEW_PRICES='{"anthropic:claude-sonnet-5-5": [3.0, 15.0]}'` (dollars per million input and output tokens); without a price the trace reports `cost_usd: null`.
+
+There is no hosted instance; this runs wherever you start it.
+
 ## model selection
 
 One `provider:model` string picks the adapter, the endpoint and the key, in the CLI, the benchmark and the web app:
@@ -135,7 +157,7 @@ Everything except Anthropic goes through one dependency-free OpenAI-compatible a
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)
-- [ ] trace logging (per-node latency, retries, token cost)
+- [x] trace logging (per-node latency, tokens, cost) and an HTTP service around the pipeline
 - [ ] batch mode over a full session export
 
 Figures regenerate from real parser and graph runs: `pip install -e ".[dev,viz]" && python scripts/make_figures.py`. The trace uses the scripted LLM from the test suite, so no API key is needed.
