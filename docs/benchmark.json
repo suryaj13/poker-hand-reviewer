@@ -1,0 +1,326 @@
+{
+ "spots": 200,
+ "baselines": {
+  "oracle (exact range)": {
+   "n": 200,
+   "accuracy": 1.0,
+   "ev_loss_bb": 0.0,
+   "ev_loss_ci95": [
+    0.0,
+    0.0
+   ],
+   "call_rate": 0.5,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 1.0,
+     "ev_loss_bb": 0.0
+    },
+    "maniac": {
+     "accuracy": 1.0,
+     "ev_loss_bb": 0.0
+    },
+    "nit": {
+     "accuracy": 1.0,
+     "ev_loss_bb": 0.0
+    },
+    "station": {
+     "accuracy": 1.0,
+     "ev_loss_bb": 0.0
+    },
+    "tag": {
+     "accuracy": 1.0,
+     "ev_loss_bb": 0.0
+    }
+   }
+  },
+  "pot odds vs a random hand": {
+   "n": 200,
+   "accuracy": 0.6,
+   "ev_loss_bb": 5.3485,
+   "ev_loss_ci95": [
+    4.1061,
+    6.7281
+   ],
+   "call_rate": 0.88,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.55,
+     "ev_loss_bb": 5.7126
+    },
+    "maniac": {
+     "accuracy": 0.675,
+     "ev_loss_bb": 6.6445
+    },
+    "nit": {
+     "accuracy": 0.525,
+     "ev_loss_bb": 6.4974
+    },
+    "station": {
+     "accuracy": 0.575,
+     "ev_loss_bb": 2.2475
+    },
+    "tag": {
+     "accuracy": 0.675,
+     "ev_loss_bb": 5.6403
+    }
+   }
+  },
+  "always call": {
+   "n": 200,
+   "accuracy": 0.5,
+   "ev_loss_bb": 6.6925,
+   "ev_loss_ci95": [
+    5.3777,
+    8.0957
+   ],
+   "call_rate": 1.0,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 5.9105
+    },
+    "maniac": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 10.6188
+    },
+    "nit": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 6.8882
+    },
+    "station": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 2.4534
+    },
+    "tag": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 7.5917
+    }
+   }
+  },
+  "always fold": {
+   "n": 200,
+   "accuracy": 0.5,
+   "ev_loss_bb": 15.2466,
+   "ev_loss_ci95": [
+    11.0078,
+    19.8923
+   ],
+   "call_rate": 0.0,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 14.1315
+    },
+    "maniac": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 15.7456
+    },
+    "nit": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 20.1081
+    },
+    "station": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 11.25
+    },
+    "tag": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 14.9979
+    }
+   }
+  },
+  "coin flip": {
+   "n": 200,
+   "accuracy": 0.5,
+   "ev_loss_bb": 10.9696,
+   "ev_loss_ci95": [
+    8.9732,
+    13.0768
+   ],
+   "call_rate": 0.5,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 10.021
+    },
+    "maniac": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 13.1822
+    },
+    "nit": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 13.4982
+    },
+    "station": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 6.8517
+    },
+    "tag": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 11.2948
+    }
+   }
+  },
+  "bot: nit": {
+   "n": 200,
+   "accuracy": 0.7558,
+   "ev_loss_bb": 3.754,
+   "ev_loss_ci95": [
+    2.4628,
+    5.1596
+   ],
+   "call_rate": 0.3979,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.6399,
+     "ev_loss_bb": 2.5974
+    },
+    "maniac": {
+     "accuracy": 0.5348,
+     "ev_loss_bb": 11.6042
+    },
+    "nit": {
+     "accuracy": 0.8481,
+     "ev_loss_bb": 2.2109
+    },
+    "station": {
+     "accuracy": 0.9222,
+     "ev_loss_bb": 0.5775
+    },
+    "tag": {
+     "accuracy": 0.8343,
+     "ev_loss_bb": 1.7799
+    }
+   }
+  },
+  "bot: station": {
+   "n": 200,
+   "accuracy": 0.6124,
+   "ev_loss_bb": 5.4294,
+   "ev_loss_ci95": [
+    4.2016,
+    6.7603
+   ],
+   "call_rate": 0.8099,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.5365,
+     "ev_loss_bb": 5.204
+    },
+    "maniac": {
+     "accuracy": 0.5993,
+     "ev_loss_bb": 8.608
+    },
+    "nit": {
+     "accuracy": 0.5713,
+     "ev_loss_bb": 5.9674
+    },
+    "station": {
+     "accuracy": 0.6843,
+     "ev_loss_bb": 1.7395
+    },
+    "tag": {
+     "accuracy": 0.6705,
+     "ev_loss_bb": 5.6283
+    }
+   }
+  },
+  "bot: tag": {
+   "n": 200,
+   "accuracy": 0.7142,
+   "ev_loss_bb": 3.9938,
+   "ev_loss_ci95": [
+    2.7044,
+    5.4475
+   ],
+   "call_rate": 0.4949,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.5789,
+     "ev_loss_bb": 3.4097
+    },
+    "maniac": {
+     "accuracy": 0.5817,
+     "ev_loss_bb": 9.2678
+    },
+    "nit": {
+     "accuracy": 0.7945,
+     "ev_loss_bb": 3.1198
+    },
+    "station": {
+     "accuracy": 0.8306,
+     "ev_loss_bb": 1.059
+    },
+    "tag": {
+     "accuracy": 0.7855,
+     "ev_loss_bb": 3.1125
+    }
+   }
+  },
+  "bot: maniac": {
+   "n": 200,
+   "accuracy": 0.6543,
+   "ev_loss_bb": 4.8298,
+   "ev_loss_ci95": [
+    3.6137,
+    6.2029
+   ],
+   "call_rate": 0.6645,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.531,
+     "ev_loss_bb": 4.4361
+    },
+    "maniac": {
+     "accuracy": 0.604,
+     "ev_loss_bb": 9.0501
+    },
+    "nit": {
+     "accuracy": 0.7134,
+     "ev_loss_bb": 4.1678
+    },
+    "station": {
+     "accuracy": 0.7299,
+     "ev_loss_bb": 1.5326
+    },
+    "tag": {
+     "accuracy": 0.6931,
+     "ev_loss_bb": 4.9624
+    }
+   }
+  },
+  "bot: balanced": {
+   "n": 200,
+   "accuracy": 0.6455,
+   "ev_loss_bb": 4.3247,
+   "ev_loss_ci95": [
+    3.0876,
+    5.771
+   ],
+   "call_rate": 0.6583,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.4986,
+     "ev_loss_bb": 4.7428
+    },
+    "maniac": {
+     "accuracy": 0.7041,
+     "ev_loss_bb": 5.5077
+    },
+    "nit": {
+     "accuracy": 0.6574,
+     "ev_loss_bb": 4.7911
+    },
+    "station": {
+     "accuracy": 0.6689,
+     "ev_loss_bb": 1.8012
+    },
+    "tag": {
+     "accuracy": 0.6984,
+     "ev_loss_bb": 4.781
+    }
+   }
+  }
+ },
+ "models": []
+}
