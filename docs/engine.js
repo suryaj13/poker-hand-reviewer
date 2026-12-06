@@ -123,6 +123,25 @@ export function anthropicLLM(apiKey, model = "claude-sonnet-5-5", maxTokens = 10
   };
 }
 
+// Any OpenAI-compatible chat-completions endpoint (OpenRouter, Groq, a keyless gateway, a local Ollama).
+export function openAICompatLLM(baseUrl, apiKey, model, maxTokens = 1024, usage = {}) {
+  return async (prompt) => {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
+      body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, messages: [{ role: "user", content: prompt }] }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403) {
+      const e = new Error(body?.error?.message || "API key rejected"); e.name = "AuthError"; throw e;
+    }
+    if (!res.ok) throw new Error(`API ${res.status}: ${body?.error?.message || res.statusText}`);
+    usage.input = (usage.input || 0) + (body.usage?.prompt_tokens || 0);
+    usage.output = (usage.output || 0) + (body.usage?.completion_tokens || 0);
+    return body.choices?.[0]?.message?.content ?? "";
+  };
+}
+
 // -- the graph -----------------------------------------------------------------------------
 export const REVIEW_KEYS = ["street", "hero_action", "grade", "reason", "better_line"];
 export const GRADES = ["blunder", "good", "mistake", "ok"];
