@@ -7,8 +7,8 @@ const SAMPLES = [
   ["sample_2.txt", "#1002 · JJ in a 3-bet pot"],
   ["sample_3.txt", "#1003 · 76s check-raise, rivers a straight"],
 ];
-const C = { panel: "#1c2129", line: "#30363d", fg: "#e6edf3", muted: "#8b949e", blue: "#58a6ff",
-            green: "#3fb950", red: "#f85149", purple: "#d2a8ff", orange: "#f0883e" };
+const C = { panel: "#1c1c1c", line: "#3a3a3a", fg: "#f5f5f5", muted: "#a3a3a3", blue: "#7cb5ff",
+            green: "#4ade80", red: "#fb7185", purple: "#c4a7ff", orange: "#fbbf24" };
 const SUITS = { h: ["♥", "r"], d: ["♦", "r"], s: ["♠", "b"], c: ["♣", "b"] };
 let mode = "demo", sample1 = "", hand = null, running = false;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -47,10 +47,10 @@ function renderTable() {
     const b = boardOn(hand, s), shown = s === "flop" ? b : s === "preflop" ? [] : b.slice(-1);
     const acts = hand.actions[s].map((a) => `<div class="${a.player === hand.hero ? "h" : ""}">${esc(a.player)} ${a.verb}${a.amount ? `${a.verb === "raises" ? " to" : ""} ${money(a.amount)}` : ""}</div>`).join("");
     const eq = equity(hand.heroCards, b), pct = Math.round(eq * 100);
-    const col = pct >= 65 ? "var(--green)" : pct >= 45 ? "var(--yellow)" : "var(--red)";
+    const col = pct >= 65 ? "var(--green)" : pct >= 45 ? "var(--orange)" : "var(--red)";
     return `<div class="st"><h4>${s} · pot ${money(pots[s])}</h4><div class="cards">${shown.map(card).join("")}</div>
       <div class="made">${esc(describe(hand.heroCards, b))}</div>
-      <div class="eq" title="hero equity vs a uniformly random hand"><div style="width:${pct}%;background:${col}"></div><span>${pct}% equity vs random</span></div>
+      <div class="eq" title="hero equity vs a uniformly random hand"><div style="width:${pct}%;background:${col}"></div><span>${pct}% vs random</span></div>
       <div class="acts">${acts}</div></div>`;
   }).join("");
   $("felt").innerHTML = `<div class="st"><h4>${esc(hand.hero)} (hero) · ${money(hand.smallBlind)}/${money(hand.bigBlind)}</h4><div class="cards">${hand.heroCards.map(card).join("")}</div>
@@ -99,7 +99,7 @@ $("go").addEventListener("click", async () => {
   if (live && PROVIDERS[$("provider").value].key && !PROVIDERS[$("provider").value].custom && !$("key").value.trim()) { $("modehint").textContent = "paste an API key for this provider first."; return; }
   running = true; hint();
   $("log").innerHTML = ""; $("report").innerHTML = '<div class="empty">running…</div>';
-  $("demotag").innerHTML = live ? "" : '<span class="demo-tag">demo · scripted test model, not AI</span>';
+  $("demotag").innerHTML = live ? "" : '<span class="demo-tag">scripted test model, not AI</span>';
   const usage = {}, st = { sub: {} }, t0 = performance.now();
   const llm = live ? liveLLM(usage) : scriptedDemoLLM();
   const ts = () => `${((performance.now() - t0) / 1000).toFixed(1)}s`;
@@ -178,9 +178,9 @@ fetch("benchmark.json").then((r) => (r.ok ? r.json() : null)).then((b) => {
   for (const m of b.models) for (const [cond, s] of Object.entries(m.conditions || {})) rows.push({ name: `${m.model} · ${cond}`, s, cls: "model" });
   rows.sort((x, y) => x.s.ev_loss_bb - y.s.ev_loss_bb);
   const max = Math.max(...rows.map((r) => r.s.ev_loss_bb));
-  $("bench-note").textContent = `${b.spots} river spots vs max-exploit's five bots: call or fold, graded against the bot's exact range. Shorter bar = fewer big blinds given up per decision.` +
-    (b.models.some((m) => Object.keys(m.conditions || {}).length) ? "" : " No model has been run yet; these are the no-model baselines.");
-  $("bench-rows").innerHTML = rows.map((r) => `<div class="brow ${r.cls}"><span>${esc(r.name)}</span><span class="t"><i style="width:${(100 * r.s.ev_loss_bb) / max}%"></i></span><span class="n">${(100 * r.s.accuracy).toFixed(1)}% · ${r.s.ev_loss_bb.toFixed(2)} bb</span></div>`).join("");
+  $("bench-note").textContent = `Hero faces a river bet from one of max-exploit's five bots and must call or fold. The bots are explicit strategies, so the range behind each bet, and the value of calling, are exact. A model is scored by the big blinds it gives up per decision.` +
+    (b.models.some((m) => Object.keys(m.conditions || {}).length) ? " Each model is run three ways: on the hand alone (history), with computed facts added (facts), and with a one-line read on the opponent (read)." : " No model has been run yet; the rows below are baselines that need no model.");
+  $("bench-rows").innerHTML = rows.map((r) => `<div class="brow ${r.cls}"><span>${esc(r.name)}</span><span class="t"><i style="width:${(100 * r.s.ev_loss_bb) / max}%"></i></span><span class="n">${(100 * r.s.accuracy).toFixed(1)}%, ${r.s.ev_loss_bb.toFixed(2)} bb</span></div>`).join("");
   $("bench").style.display = "";
 }).catch(() => {});
 
@@ -193,4 +193,5 @@ async function loadSample(file) {
 $("samples").innerHTML = SAMPLES.map(([f, label]) => `<span class="chip" data-f="${f}">${label}</span>`).join("");
 document.querySelectorAll("#samples .chip").forEach((c) => c.addEventListener("click", () => loadSample(c.dataset.f)));
 sample1 = await fetch("hands/sample_1.txt").then((r) => r.text());
-loadSample("sample_1.txt");
+await loadSample("sample_1.txt");
+if (mode === "demo" && !$("go").disabled) $("go").click();  // show the pipeline working on arrival
