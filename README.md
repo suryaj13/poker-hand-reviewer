@@ -7,7 +7,7 @@
 
 ### ▶ [try it live: paste a hand and watch the planner, reviewers and judge work](https://suryaj13.github.io/poker-hand-reviewer/)
 
-Bring your own Anthropic key (it stays in your browser), or run the no-key demo.
+Pick a provider (Anthropic, OpenRouter, Groq, a keyless gateway or any OpenAI-compatible endpoint), or run the no-key demo. Keys stay in your browser.
 
 **A multi-agent poker coach that doesn't trust itself.** Paste a hand history and a planner picks the streets worth reviewing. Reviewers analyze those streets in parallel, then a judge rejects lazy or inconsistent answers and sends them back with feedback. Anything still broken after the retry budget gets reported as unresolved instead of silently passing.
 
@@ -69,18 +69,69 @@ Parses PokerStars-style NLHE histories. Three samples live in `data/hands/`.
 
 The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a JS port of the parser and the graph: same prompts, same judge rules, same retry and timeout handling. `tests/test_web_parity.py` checks it against the Python.
 
-## evals (roadmap)
+## benchmark: can a model catch a bluff?
 
-| metric | value |
+Reviewing a hand well means knowing when a call is right. So the repo ships a benchmark that asks exactly that, with an exact answer key.
+
+`bench/spots.json` holds **200 river spots** where hero faces a bet and must call or fold. The opponent is one of the five archetype bots from [max-exploit](https://github.com/suryaj13/max-exploit) (Nit, Calling Station, TAG, Maniac, Balanced). Each bot is an explicit policy, so its range at the decision is exact Bayes over every action it took, and EV(call) is exact too. The set is balanced per opponent, 20 spots where calling is right and 20 where folding is, so "always call" scores 50%. Coin-flip spots (under 0.5bb either way) are left out.
+
+A model sees the hand and answers call or fold. The score is how many big blinds it gives up per decision against the exact answer. Three prompt conditions separate what the model knows from what the pipeline hands it: `history` (the hand and the price), `facts` (plus the made hand, equity vs a random hand and the equity the price needs, which the review pipeline already computes), and `read` (plus one line on how this opponent plays).
+
+The baselines need no model: always call, always fold, a coin, pot odds against a random hand, and each of the five bots sitting in hero's seat.
+
+<!-- benchmark:start -->
+| player | correct | bb lost per decision (95% CI) | calls | notes |
+|---|---|---|---|---|
+| oracle (exact range) | 100.0% | 0.00 (0.00 to 0.00) | 50% | baseline |
+| bot: nit | 75.6% | 3.75 (2.46 to 5.16) | 40% | baseline |
+| bot: tag | 71.4% | 3.99 (2.70 to 5.45) | 49% | baseline |
+| bot: balanced | 64.5% | 4.32 (3.09 to 5.77) | 66% | baseline |
+| bot: maniac | 65.4% | 4.83 (3.61 to 6.20) | 66% | baseline |
+| pot odds vs a random hand | 60.0% | 5.35 (4.11 to 6.73) | 88% | baseline |
+| bot: station | 61.2% | 5.43 (4.20 to 6.76) | 81% | baseline |
+| always call | 50.0% | 6.69 (5.38 to 8.10) | 100% | baseline |
+| coin flip | 50.0% | 10.97 (8.97 to 13.08) | 50% | baseline |
+| always fold | 50.0% | 15.25 (11.01 to 19.89) | 0% | baseline |
+
+No model has been run yet. Only the baselines are real numbers so far.
+<!-- benchmark:end -->
+
+```bash
+handreview-bench baselines                                    # no model, no key
+handreview-bench run --models llm7:gpt-4.1-nano-2025-04-14 --rpm 20   # keyless gateway
+handreview-bench run --models openrouter:meta-llama/llama-3.3-70b-instruct:free groq:llama-3.3-70b-versatile
+handreview-bench report                                       # rewrites the table above and docs/benchmark.json
+```
+
+Runs are resumable (every decision is appended to `bench/results/*.jsonl`), an answer that never parses is scored as the wrong play and counted, and the **benchmark** workflow runs the whole thing in GitHub Actions and commits the results. Regenerate the spots with `node bench/make_spots.mjs` (seeded, about four minutes).
+
+Limits: river call-or-fold only, heads-up, against scripted bots rather than people, and one prompt per spot at temperature 0. It measures bluff-catching against known player types, not poker in general.
+
+## model selection
+
+One `provider:model` string picks the adapter, the endpoint and the key, in the CLI, the benchmark and the web app:
+
+| spec | key |
 |---|---|
-| hands reviewed | _todo_ |
-| judge rejection rate, round 1 | _todo_ |
-| fixed on retry | _todo_ |
-| agreement with solver/coach labels | _todo_ |
+| `anthropic:claude-sonnet-5-5` | `ANTHROPIC_API_KEY` |
+| `openrouter:<id>` (ids ending in `:free` cost nothing) | `OPENROUTER_API_KEY` |
+| `groq:<id>`, `gemini:<id>`, `openai:<id>` | `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY` |
+| `llm7:<id>` | none (keyless gateway, shared anonymous rate limit) |
+| `ollama:<id>` | none (local) |
+| `custom:<id>` | `HANDREVIEW_BASE_URL`, optional `HANDREVIEW_API_KEY` |
+
+```bash
+handreview data/hands/sample_1.txt --model openrouter:meta-llama/llama-3.3-70b-instruct:free
+handreview-bench models llm7        # what a provider serves right now
+```
+
+Everything except Anthropic goes through one dependency-free OpenAI-compatible adapter (`llm.py`) that retries 429s and 5xx with backoff and counts calls and tokens.
 
 ## roadmap
 
-- [ ] 50-hand labeled set (grades from a solver or a human coach) + agreement metric
+- [x] a labelled benchmark with an exact answer key (200 river spots graded by max-exploit's range reader)
+- [x] model selection across providers, including free and keyless ones
+- [ ] grade the reviewer's written verdicts against the same answer key (today the benchmark scores the call-or-fold decision)
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)

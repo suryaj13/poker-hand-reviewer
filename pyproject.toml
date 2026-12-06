@@ -15,6 +15,7 @@ viz = ["matplotlib>=3.8", "pillow>=10"]
 
 [project.scripts]
 handreview = "handreview.cli:main"
+handreview-bench = "handreview.bench:main"
 
 [build-system]
 requires = ["setuptools>=68"]

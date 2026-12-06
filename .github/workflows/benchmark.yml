@@ -1,0 +1,48 @@
+name: benchmark
+# Runs the bluff-catching benchmark and commits the results. No secrets are needed for the default
+# (a keyless gateway). Add OPENROUTER_API_KEY / GROQ_API_KEY / GEMINI_API_KEY as repo secrets to
+# benchmark those providers too, then pass their models in the "models" input.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "provider:model specs, space separated (auto:PROVIDER:N takes N models from its listing)"
+        default: "auto:llm7:3"
+      rpm:
+        description: "requests per minute"
+        default: "20"
+  push:
+    branches: [run-benchmark]
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: models the keyless gateway lists right now
+        run: handreview-bench models llm7 || true
+      - name: run
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: handreview-bench run --models ${{ inputs.models || 'auto:llm7:3' }} --rpm ${{ inputs.rpm || '20' }}
+      - name: write the leaderboard
+        if: always()
+        run: handreview-bench report
+      - name: commit results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bench/results docs/benchmark.json README.md
+          git diff --cached --quiet || git commit -m "benchmark results [skip ci]"
+          git push

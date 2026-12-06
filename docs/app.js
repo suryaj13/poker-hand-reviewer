@@ -1,4 +1,4 @@
-import { ParseError, anthropicLLM, boardOn, describe, equity, parseHand, potByStreet, reviewHand,
+import { ParseError, anthropicLLM, openAICompatLLM, boardOn, describe, equity, parseHand, potByStreet, reviewHand,
          scriptedDemoLLM, streetsPlayed } from "./engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -34,7 +34,7 @@ function hint() {
   $("modehint").textContent = mode === "demo"
     ? (isS1 ? "demo replays tests/test_graph.py: flop passes, river gets rejected then fixed, turn ends unresolved."
             : "demo mode only replays hand #1001. Switch to real model to review this hand.")
-    : "a review makes about 4–8 API calls on your key.";
+    : "a review makes about 4–8 model calls.";
   $("go").disabled = running || !hand || (mode === "demo" && !isS1);
 }
 
@@ -96,12 +96,12 @@ function log(msg, cls = "") { $("log").insertAdjacentHTML("beforeend", `<div cla
 $("go").addEventListener("click", async () => {
   if (!hand || running) return;
   const live = mode === "live";
-  if (live && !$("key").value.trim()) { $("modehint").textContent = "paste an Anthropic API key first."; return; }
+  if (live && PROVIDERS[$("provider").value].key && !PROVIDERS[$("provider").value].custom && !$("key").value.trim()) { $("modehint").textContent = "paste an API key for this provider first."; return; }
   running = true; hint();
   $("log").innerHTML = ""; $("report").innerHTML = '<div class="empty">running…</div>';
   $("demotag").innerHTML = live ? "" : '<span class="demo-tag">demo · scripted test model, not AI</span>';
   const usage = {}, st = { sub: {} }, t0 = performance.now();
-  const llm = live ? anthropicLLM($("key").value.trim(), $("model").value, 1024, usage) : scriptedDemoLLM();
+  const llm = live ? liveLLM(usage) : scriptedDemoLLM();
   const ts = () => `${((performance.now() - t0) / 1000).toFixed(1)}s`;
   const emit = (e) => {
     if (e.node === "plan") {
@@ -145,6 +145,44 @@ function renderReport(r, usage, live, took) {
   const meta = `<div class="small" style="margin-top:10px">${took} · ${r.rounds} judge round${r.rounds > 1 ? "s" : ""}${live ? ` · ${usage.input || 0} in / ${usage.output || 0} out tokens` : " · scripted demo"}</div>`;
   $("report").innerHTML = `<div class="reviews">${cards || '<div class="empty">no reviews produced</div>'}</div>${unres}${errs}${meta}<details><summary>raw report JSON</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
 }
+
+// -- model selection ---------------------------------------------------------------------
+// Keys never leave the browser except to the provider you pick.
+const PROVIDERS = {
+  anthropic: { key: "Anthropic API key", hint: "sk-ant-…", models: ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"] },
+  openrouter: { base: "https://openrouter.ai/api/v1", key: "OpenRouter API key", hint: "sk-or-…", models: ["meta-llama/llama-3.3-70b-instruct:free"] },
+  groq: { base: "https://api.groq.com/openai/v1", key: "Groq API key", hint: "gsk_…", models: ["llama-3.3-70b-versatile"] },
+  llm7: { base: "https://api.llm7.io/v1", fixedKey: "unused", models: ["gpt-4.1-nano-2025-04-14"] },
+  custom: { custom: true, key: "API key (if the endpoint needs one)", hint: "", models: [] },
+};
+function providerChanged() {
+  const p = PROVIDERS[$("provider").value];
+  $("key-row").style.display = p.fixedKey ? "none" : "";
+  $("base-row").style.display = p.custom ? "" : "none";
+  $("key-label").textContent = p.key || ""; $("key").placeholder = p.hint || "";
+  $("model-ids").innerHTML = p.models.map((m) => `<option value="${m}">`).join("");
+  $("model").value = p.models[0] || ""; $("model").placeholder = p.custom ? "model id" : "";
+}
+$("provider").addEventListener("change", providerChanged);
+providerChanged();
+function liveLLM(usage) {
+  const id = $("provider").value, p = PROVIDERS[id], key = p.fixedKey || $("key").value.trim(), model = $("model").value.trim();
+  if (id === "anthropic") return anthropicLLM(key, model, 1024, usage);
+  return openAICompatLLM(p.custom ? $("base").value.trim() : p.base, key, model, 1024, usage);
+}
+
+// -- benchmark leaderboard (docs/benchmark.json, written by `handreview-bench report`) -----
+fetch("benchmark.json").then((r) => (r.ok ? r.json() : null)).then((b) => {
+  if (!b) return;
+  const rows = Object.entries(b.baselines).map(([name, s]) => ({ name, s, cls: name.startsWith("oracle") ? "oracle" : "" }));
+  for (const m of b.models) for (const [cond, s] of Object.entries(m.conditions || {})) rows.push({ name: `${m.model} · ${cond}`, s, cls: "model" });
+  rows.sort((x, y) => x.s.ev_loss_bb - y.s.ev_loss_bb);
+  const max = Math.max(...rows.map((r) => r.s.ev_loss_bb));
+  $("bench-note").textContent = `${b.spots} river spots vs max-exploit's five bots: call or fold, graded against the bot's exact range. Shorter bar = fewer big blinds given up per decision.` +
+    (b.models.some((m) => Object.keys(m.conditions || {}).length) ? "" : " No model has been run yet; these are the no-model baselines.");
+  $("bench-rows").innerHTML = rows.map((r) => `<div class="brow ${r.cls}"><span>${esc(r.name)}</span><span class="t"><i style="width:${(100 * r.s.ev_loss_bb) / max}%"></i></span><span class="n">${(100 * r.s.accuracy).toFixed(1)}% · ${r.s.ev_loss_bb.toFixed(2)} bb</span></div>`).join("");
+  $("bench").style.display = "";
+}).catch(() => {});
 
 // -- boot ------------------------------------------------------------------------------
 async function loadSample(file) {
