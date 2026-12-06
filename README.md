@@ -7,7 +7,7 @@
 
 ### ▶ [try it live: paste a hand and watch the planner, reviewers and judge work](https://suryaj13.github.io/poker-hand-reviewer/)
 
-Pick a provider (Anthropic, OpenRouter, Groq, a keyless gateway or any OpenAI-compatible endpoint), or run the no-key demo. Keys stay in your browser.
+Pick a provider (Anthropic, OpenRouter, Groq, a free gateway or any OpenAI-compatible endpoint), or run the no-key demo. Keys stay in your browser.
 
 **A multi-agent poker coach that doesn't trust itself.** Paste a hand history and a planner picks the streets worth reviewing. Reviewers analyze those streets in parallel, then a judge rejects lazy or inconsistent answers and sends them back with feedback. Anything still broken after the retry budget gets reported as unresolved instead of silently passing.
 
@@ -98,7 +98,7 @@ No model has been run yet. Only the baselines are real numbers so far.
 
 ```bash
 handreview-bench baselines                                    # no model, no key
-handreview-bench run --models llm7:gpt-4.1-nano-2025-04-14 --rpm 20   # keyless gateway
+handreview-bench run --models llm7:gpt-4.1-nano-2025-04-14 --rpm 20   # free key from dash.llm7.io in LLM7_API_KEY
 handreview-bench run --models openrouter:meta-llama/llama-3.3-70b-instruct:free groq:llama-3.3-70b-versatile
 handreview-bench report                                       # rewrites the table above and docs/benchmark.json
 ```
@@ -138,7 +138,7 @@ One `provider:model` string picks the adapter, the endpoint and the key, in the 
 | `anthropic:claude-sonnet-5-5` | `ANTHROPIC_API_KEY` |
 | `openrouter:<id>` (ids ending in `:free` cost nothing) | `OPENROUTER_API_KEY` |
 | `groq:<id>`, `gemini:<id>`, `openai:<id>` | `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY` |
-| `llm7:<id>` | none (keyless gateway, shared anonymous rate limit) |
+| `llm7:<id>` | `LLM7_API_KEY` (free key from dash.llm7.io) |
 | `ollama:<id>` | none (local) |
 | `custom:<id>` | `HANDREVIEW_BASE_URL`, optional `HANDREVIEW_API_KEY` |
 
@@ -152,7 +152,7 @@ Everything except Anthropic goes through one dependency-free OpenAI-compatible a
 ## roadmap
 
 - [x] a labelled benchmark with an exact answer key (200 river spots graded by max-exploit's range reader)
-- [x] model selection across providers, including free and keyless ones
+- [x] model selection across providers, including free ones
 - [ ] grade the reviewer's written verdicts against the same answer key (today the benchmark scores the call-or-fold decision)
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
