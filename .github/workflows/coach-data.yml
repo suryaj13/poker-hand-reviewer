@@ -22,8 +22,8 @@ jobs:
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       SOLVES: ${{ inputs.solves || '5' }}
-      SEED: ${{ inputs.seed || '99' }}
-      RPM: ${{ inputs.rpm || '10' }}
+      SEED: ${{ inputs.seed || '98' }}
+      RPM: ${{ inputs.rpm || '6' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
