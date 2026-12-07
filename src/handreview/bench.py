@@ -186,7 +186,8 @@ def report(spots: list[dict], out_dir: Path = RESULTS) -> str:
         res = json.loads(path.read_text())
         for cond, s in res.get("conditions", {}).items():
             models += 1
-            extra = f"{s['median_seconds']:g}s median" + (f", {s['no_answer']} unanswered" if s["no_answer"] else "")
+            extra = res.get("note") or (
+                f"{s['median_seconds']:g}s median" + (f", {s['no_answer']} unanswered" if s["no_answer"] else ""))
             rows.append(fmt(f"**{res['model']}** ({cond})", s, extra))
     site = {"spots": len(spots), "baselines": baselines(spots), "models": [
         json.loads(p.read_text()) for p in (sorted(out_dir.glob("*.json")) if out_dir.exists() else [])]}
