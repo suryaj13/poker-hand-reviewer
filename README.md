@@ -83,6 +83,7 @@ The baselines need no model: always call, always fold, a coin, pot odds against 
 | player | correct | bb lost per decision (95% CI) | calls | notes |
 |---|---|---|---|---|
 | oracle (exact range) | 100.0% | 0.00 (0.00 to 0.00) | 50% | baseline |
+| **logistic regression, 38 weights** (read) | 83.0% | 1.76 (0.90 to 2.83) | 42% | not a language model; trained on 50,000 spots |
 | bot: nit | 75.6% | 3.75 (2.46 to 5.16) | 40% | baseline |
 | bot: tag | 71.4% | 3.99 (2.70 to 5.45) | 49% | baseline |
 | bot: balanced | 64.5% | 4.32 (3.09 to 5.77) | 66% | baseline |
@@ -90,10 +91,14 @@ The baselines need no model: always call, always fold, a coin, pot odds against 
 | pot odds vs a random hand | 60.0% | 5.35 (4.11 to 6.73) | 88% | baseline |
 | bot: station | 61.2% | 5.43 (4.20 to 6.76) | 81% | baseline |
 | always call | 50.0% | 6.69 (5.38 to 8.10) | 100% | baseline |
+| **local:SmolLM2-135M-Instruct (before training)** (history) | 50.0% | 6.69 (5.38 to 8.10) | 100% | 135M parameters, runs locally, untuned |
+| **local:SmolLM2-135M-Instruct (before training)** (facts) | 50.0% | 6.69 (5.38 to 8.10) | 100% | 135M parameters, runs locally, untuned |
+| **local:SmolLM2-135M-Instruct (before training)** (read) | 48.0% | 7.17 (5.78 to 8.65) | 98% | 135M parameters, runs locally, untuned |
 | coin flip | 50.0% | 10.97 (8.97 to 13.08) | 50% | baseline |
 | always fold | 50.0% | 15.25 (11.01 to 19.89) | 0% | baseline |
-
-No model has been run yet. Only the baselines are real numbers so far.
+| **local:SmolLM2-135M-Instruct + poker fine-tune** (history) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 135M parameters, runs locally, fine-tuned on 176 examples from 50,000 solver-labelled spots |
+| **local:SmolLM2-135M-Instruct + poker fine-tune** (facts) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 135M parameters, runs locally, fine-tuned on 176 examples from 50,000 solver-labelled spots |
+| **local:SmolLM2-135M-Instruct + poker fine-tune** (read) | 0.0% | 21.94 (17.95 to 26.15) | 50% | 135M parameters, runs locally, fine-tuned on 176 examples from 50,000 solver-labelled spots |
 <!-- benchmark:end -->
 
 ```bash

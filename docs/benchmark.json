@@ -322,5 +322,292 @@
    }
   }
  },
- "models": []
+ "models": [
+  {
+   "model": "logistic regression, 38 weights",
+   "note": "not a language model; trained on 50,000 spots",
+   "weights": 38,
+   "train_spots": {
+    "kept": 50000,
+    "also_in_test": 0,
+    "duplicates": 0
+   },
+   "conditions": {
+    "read": {
+     "n": 200,
+     "accuracy": 0.83,
+     "ev_loss_bb": 1.7597,
+     "ev_loss_ci95": [
+      0.9023,
+      2.8332
+     ],
+     "call_rate": 0.42,
+     "by_villain": {
+      "balanced": {
+       "accuracy": 0.725,
+       "ev_loss_bb": 1.1765
+      },
+      "maniac": {
+       "accuracy": 0.75,
+       "ev_loss_bb": 4.064
+      },
+      "nit": {
+       "accuracy": 0.875,
+       "ev_loss_bb": 2.134
+      },
+      "station": {
+       "accuracy": 0.975,
+       "ev_loss_bb": 0.049
+      },
+      "tag": {
+       "accuracy": 0.825,
+       "ev_loss_bb": 1.3748
+      }
+     },
+     "no_answer": 0,
+     "median_seconds": 0.0
+    }
+   }
+  },
+  {
+   "model": "local:SmolLM2-135M-Instruct + poker fine-tune",
+   "conditions": {
+    "history": {
+     "n": 200,
+     "accuracy": 0.0,
+     "ev_loss_bb": 21.9391,
+     "ev_loss_ci95": [
+      17.9465,
+      26.1535
+     ],
+     "call_rate": 0.5,
+     "by_villain": {
+      "balanced": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 20.0419
+      },
+      "maniac": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 26.3644
+      },
+      "nit": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 26.9963
+      },
+      "station": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 13.7034
+      },
+      "tag": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 22.5896
+      }
+     },
+     "no_answer": 200,
+     "median_seconds": 6.7
+    },
+    "facts": {
+     "n": 200,
+     "accuracy": 0.0,
+     "ev_loss_bb": 21.9391,
+     "ev_loss_ci95": [
+      17.9465,
+      26.1535
+     ],
+     "call_rate": 0.5,
+     "by_villain": {
+      "balanced": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 20.0419
+      },
+      "maniac": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 26.3644
+      },
+      "nit": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 26.9963
+      },
+      "station": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 13.7034
+      },
+      "tag": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 22.5896
+      }
+     },
+     "no_answer": 200,
+     "median_seconds": 7.68
+    },
+    "read": {
+     "n": 200,
+     "accuracy": 0.0,
+     "ev_loss_bb": 21.9391,
+     "ev_loss_ci95": [
+      17.9465,
+      26.1535
+     ],
+     "call_rate": 0.5,
+     "by_villain": {
+      "balanced": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 20.0419
+      },
+      "maniac": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 26.3644
+      },
+      "nit": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 26.9963
+      },
+      "station": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 13.7034
+      },
+      "tag": {
+       "accuracy": 0.0,
+       "ev_loss_bb": 22.5896
+      }
+     },
+     "no_answer": 200,
+     "median_seconds": 8.21
+    }
+   },
+   "usage": {
+    "calls": 1200,
+    "prompt_tokens": 343945,
+    "completion_tokens": 11572,
+    "retries": 0
+   },
+   "note": "135M parameters, runs locally, fine-tuned on 176 examples from 50,000 solver-labelled spots",
+   "training": {
+    "base": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "parameters": 134515008,
+    "examples": 176,
+    "train_spots": {
+     "kept": 50000,
+     "also_in_test": 0,
+     "duplicates": 0
+    },
+    "minutes": 246.3,
+    "final_loss": 1.206980516918709
+   }
+  },
+  {
+   "model": "local:SmolLM2-135M-Instruct (before training)",
+   "conditions": {
+    "history": {
+     "n": 200,
+     "accuracy": 0.5,
+     "ev_loss_bb": 6.6925,
+     "ev_loss_ci95": [
+      5.3777,
+      8.0957
+     ],
+     "call_rate": 1.0,
+     "by_villain": {
+      "balanced": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 5.9105
+      },
+      "maniac": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 10.6188
+      },
+      "nit": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 6.8882
+      },
+      "station": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 2.4534
+      },
+      "tag": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 7.5917
+      }
+     },
+     "no_answer": 0,
+     "median_seconds": 3.11
+    },
+    "facts": {
+     "n": 200,
+     "accuracy": 0.5,
+     "ev_loss_bb": 6.6925,
+     "ev_loss_ci95": [
+      5.3777,
+      8.0957
+     ],
+     "call_rate": 1.0,
+     "by_villain": {
+      "balanced": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 5.9105
+      },
+      "maniac": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 10.6188
+      },
+      "nit": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 6.8882
+      },
+      "station": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 2.4534
+      },
+      "tag": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 7.5917
+      }
+     },
+     "no_answer": 0,
+     "median_seconds": 3.46
+    },
+    "read": {
+     "n": 200,
+     "accuracy": 0.48,
+     "ev_loss_bb": 7.1692,
+     "ev_loss_ci95": [
+      5.7805,
+      8.6549
+     ],
+     "call_rate": 0.98,
+     "by_villain": {
+      "balanced": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 5.9105
+      },
+      "maniac": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 10.6188
+      },
+      "nit": {
+       "accuracy": 0.475,
+       "ev_loss_bb": 6.9011
+      },
+      "station": {
+       "accuracy": 0.425,
+       "ev_loss_bb": 4.824
+      },
+      "tag": {
+       "accuracy": 0.5,
+       "ev_loss_bb": 7.5917
+      }
+     },
+     "no_answer": 5,
+     "median_seconds": 7.27
+    }
+   },
+   "usage": {
+    "calls": 765,
+    "prompt_tokens": 211369,
+    "completion_tokens": 9560,
+    "retries": 0
+   },
+   "note": "135M parameters, runs locally, untuned"
+  }
+ ]
 }

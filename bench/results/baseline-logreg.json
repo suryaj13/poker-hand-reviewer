@@ -1,0 +1,46 @@
+{
+ "model": "logistic regression, 38 weights",
+ "note": "not a language model; trained on 50,000 spots",
+ "weights": 38,
+ "train_spots": {
+  "kept": 50000,
+  "also_in_test": 0,
+  "duplicates": 0
+ },
+ "conditions": {
+  "read": {
+   "n": 200,
+   "accuracy": 0.83,
+   "ev_loss_bb": 1.7597,
+   "ev_loss_ci95": [
+    0.9023,
+    2.8332
+   ],
+   "call_rate": 0.42,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.725,
+     "ev_loss_bb": 1.1765
+    },
+    "maniac": {
+     "accuracy": 0.75,
+     "ev_loss_bb": 4.064
+    },
+    "nit": {
+     "accuracy": 0.875,
+     "ev_loss_bb": 2.134
+    },
+    "station": {
+     "accuracy": 0.975,
+     "ev_loss_bb": 0.049
+    },
+    "tag": {
+     "accuracy": 0.825,
+     "ev_loss_bb": 1.3748
+    }
+   },
+   "no_answer": 0,
+   "median_seconds": 0.0
+  }
+ }
+}

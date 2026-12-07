@@ -1,0 +1,114 @@
+{
+ "model": "local:SmolLM2-135M-Instruct (before training)",
+ "conditions": {
+  "history": {
+   "n": 200,
+   "accuracy": 0.5,
+   "ev_loss_bb": 6.6925,
+   "ev_loss_ci95": [
+    5.3777,
+    8.0957
+   ],
+   "call_rate": 1.0,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 5.9105
+    },
+    "maniac": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 10.6188
+    },
+    "nit": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 6.8882
+    },
+    "station": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 2.4534
+    },
+    "tag": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 7.5917
+    }
+   },
+   "no_answer": 0,
+   "median_seconds": 3.11
+  },
+  "facts": {
+   "n": 200,
+   "accuracy": 0.5,
+   "ev_loss_bb": 6.6925,
+   "ev_loss_ci95": [
+    5.3777,
+    8.0957
+   ],
+   "call_rate": 1.0,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 5.9105
+    },
+    "maniac": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 10.6188
+    },
+    "nit": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 6.8882
+    },
+    "station": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 2.4534
+    },
+    "tag": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 7.5917
+    }
+   },
+   "no_answer": 0,
+   "median_seconds": 3.46
+  },
+  "read": {
+   "n": 200,
+   "accuracy": 0.48,
+   "ev_loss_bb": 7.1692,
+   "ev_loss_ci95": [
+    5.7805,
+    8.6549
+   ],
+   "call_rate": 0.98,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 5.9105
+    },
+    "maniac": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 10.6188
+    },
+    "nit": {
+     "accuracy": 0.475,
+     "ev_loss_bb": 6.9011
+    },
+    "station": {
+     "accuracy": 0.425,
+     "ev_loss_bb": 4.824
+    },
+    "tag": {
+     "accuracy": 0.5,
+     "ev_loss_bb": 7.5917
+    }
+   },
+   "no_answer": 5,
+   "median_seconds": 7.27
+  }
+ },
+ "usage": {
+  "calls": 765,
+  "prompt_tokens": 211369,
+  "completion_tokens": 9560,
+  "retries": 0
+ },
+ "note": "135M parameters, runs locally, untuned"
+}
