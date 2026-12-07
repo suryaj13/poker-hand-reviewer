@@ -58,7 +58,7 @@ def call_json(
     raise LLMError(reasons)
 
 
-_REASONING = re.compile(r"<(thought|think|thinking)>.*?</\1>", re.S | re.I)
+_REASONING = re.compile(r"<(thought|think|thinking)>.*?</\1>", re.DOTALL | re.IGNORECASE)
 
 
 def _strip_fences(text: str) -> str:
@@ -66,7 +66,7 @@ def _strip_fences(text: str) -> str:
     tags, wrap the object in a code fence, or add a sentence around it; all of that is dropped. A
     reasoning block that never closes means the reply was cut off before the answer."""
     text = _REASONING.sub("", text).strip()
-    if re.search(r"<(thought|think|thinking)>", text, re.I):
+    if re.search(r"<(thought|think|thinking)>", text, re.IGNORECASE):
         raise ValueError("the reply was cut off inside the model's reasoning, before any answer")
     if text.startswith("```"):
         text = text.split("\n", 1)[-1] if "\n" in text else text[3:]
