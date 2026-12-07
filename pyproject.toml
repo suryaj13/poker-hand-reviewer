@@ -12,8 +12,8 @@ dependencies = ["langgraph>=1.0"]
 anthropic = ["anthropic>=0.40"]
 serve = ["fastapi>=0.110", "uvicorn>=0.29"]
 dev = ["pytest>=8", "ruff>=0.5", "fastapi>=0.110", "httpx>=0.27", "numpy>=1.26",
-       "rageval @ git+https://github.com/suryaj13/rag-eval-engine"]
-rag = ["rageval @ git+https://github.com/suryaj13/rag-eval-engine"]
+       "rag-eval-engine @ git+https://github.com/suryaj13/rag-eval-engine"]
+rag = ["rag-eval-engine @ git+https://github.com/suryaj13/rag-eval-engine"]
 train = ["numpy>=1.26", "torch>=2.2", "transformers>=4.44", "tokenizers>=0.19"]
 viz = ["matplotlib>=3.8", "pillow>=10"]
 
