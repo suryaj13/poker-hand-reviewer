@@ -88,8 +88,10 @@ def list_models(provider: str, timeout_s: float = 30.0, opener=None) -> list[str
 _NOT_CHAT = ("embed", "tts", "whisper", "image", "audio", "rerank", "moderation", "guard", "vision-only")
 
 
-def auto(provider: str, n: int, prefer: tuple[str, ...] = (), **kw) -> list[str]:
-    """Up to `n` chat-model specs from a provider's listing, names matching `prefer` first."""
-    ids = [m for m in list_models(provider, **kw) if not any(x in m.lower() for x in _NOT_CHAT)]
+def auto(provider: str, n: int, prefer: tuple[str, ...] = (), only: str = "", **kw) -> list[str]:
+    """Up to `n` chat-model specs from a provider's listing, names matching `prefer` first. `only`
+    keeps just the ids containing that text."""
+    ids = [m.removeprefix("models/") for m in list_models(provider, **kw)]
+    ids = [m for m in ids if not any(x in m.lower() for x in _NOT_CHAT) and only.lower() in m.lower()]
     ids.sort(key=lambda m: (not any(p in m.lower() for p in prefer), m))
     return [f"{provider}:{m}" for m in ids[:n]]
