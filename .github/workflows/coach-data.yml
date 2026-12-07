@@ -35,7 +35,7 @@ jobs:
         # reasons at length, so it gets a slow lane. Each model takes its own slice of the questions.
         run: |
           cd max-exploit
-          t() { node coach-model/teach.mjs --in /tmp/questions.jsonl --out /tmp/a$1.jsonl --model $2 --rpm $3 --from $4 --to $5 --minutes 300 & }
+          t() { node coach-model/teach.mjs --in /tmp/questions.jsonl --out /tmp/a$1.jsonl --model $2 --rpm $3 --from $4 --to $5 --minutes 110 & }
           t 0 gemini-3.5-flash-lite 12 0 470
           t 1 gemini-3.1-flash-lite 12 470 940
           t 2 gemma-4-31b-it 3 940 1240
