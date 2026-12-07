@@ -138,6 +138,9 @@ One `provider:model` string picks the adapter, the endpoint and the key, in the 
 | `anthropic:claude-sonnet-5-5` | `ANTHROPIC_API_KEY` |
 | `openrouter:<id>` (ids ending in `:free` cost nothing) | `OPENROUTER_API_KEY` |
 | `groq:<id>`, `gemini:<id>`, `openai:<id>` | `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY` |
+| `cerebras:<id>` | `CEREBRAS_API_KEY` (free tier) |
+| `mistral:<id>` | `MISTRAL_API_KEY` (free tier) |
+| `nvidia:<id>` | `NVIDIA_API_KEY` (free development tier) |
 | `llm7:<id>` | `LLM7_API_KEY` (free key from dash.llm7.io) |
 | `ollama:<id>` | none (local) |
 | `custom:<id>` | `HANDREVIEW_BASE_URL`, optional `HANDREVIEW_API_KEY` |
