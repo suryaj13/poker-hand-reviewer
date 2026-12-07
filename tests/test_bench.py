@@ -114,8 +114,42 @@ def test_model_specs(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
         models.resolve("openrouter:x:free")
-    keyless = models.resolve("llm7:some-model")
-    assert keyless.base_url == "https://api.llm7.io/v1" and keyless.api_key == "unused"
+    monkeypatch.setenv("LLM7_API_KEY", "k7")
+    free = models.resolve("llm7:some-model")
+    assert free.base_url == "https://api.llm7.io/v1" and free.api_key == "k7"
 
-    listing = _Res(json.dumps({"data": [{"id": "text-embed-3"}, {"id": "zeta-chat"}, {"id": "alpha-chat"}]}).encode())
-    assert models.auto("llm7", 5, opener=lambda req, timeout: listing) == ["llm7:alpha-chat", "llm7:zeta-chat"]
+    def listing(req, timeout):
+        return _Res(json.dumps({"data": [{"id": "text-embed-3"}, {"id": "models/zeta-chat"}, {"id": "alpha-chat"}]}).encode())
+
+    assert models.auto("llm7", 5, opener=listing) == ["llm7:alpha-chat", "llm7:zeta-chat"]
+    assert models.auto("llm7", 5, only="zeta", opener=listing) == ["llm7:zeta-chat"]
+
+
+def test_a_refused_key_stops_the_run_instead_of_scoring_it(tmp_path):
+    def refusing(prompt):
+        raise RuntimeError("m: HTTP 401 b'{\"error\":\"invalid key\"}'")
+
+    spots = bench.load_spots()[:5]
+    with pytest.raises(RuntimeError, match="nothing was scored"):
+        bench.run_model("llm7:m", refusing, spots, out_dir=tmp_path, log=lambda *_: None)
+    assert not list(tmp_path.glob("*.json"))
+    assert (tmp_path / "llm7-m.jsonl").read_text() == ""
+
+
+def test_a_used_up_allowance_pauses_the_run_and_resumes_later(tmp_path):
+    calls = {"n": 0}
+
+    def limited(prompt):
+        calls["n"] += 1
+        if calls["n"] > 3:
+            raise RuntimeError("m: gave up after 5 attempts (HTTP 429)")
+        return '{"action": "call", "reason": "x"}'
+
+    spots, quiet = bench.load_spots()[:5], lambda *_: None
+    first = bench.run_model("x:m", limited, spots, ("history",), out_dir=tmp_path, log=quiet)
+    assert first["conditions"] == {}  # 3 of 5 answered: not scored yet, and the 429 is not a wrong answer
+    assert len((tmp_path / "x-m.jsonl").read_text().splitlines()) == 3
+    budget = bench.run_model("x:m", lambda p: '{"action": "fold"}', spots, ("history",), max_calls=1, out_dir=tmp_path, log=quiet)
+    assert budget["conditions"] == {}
+    done = bench.run_model("x:m", lambda p: '{"action": "fold"}', spots, ("history",), out_dir=tmp_path, log=quiet)
+    assert done["conditions"]["history"]["no_answer"] == 0

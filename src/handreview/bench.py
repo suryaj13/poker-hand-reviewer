@@ -101,7 +101,17 @@ def baselines(spots: list[dict]) -> dict[str, dict]:
     return out
 
 
-def run_model(spec: str, llm: LLM, spots: list[dict], conditions=CONDITIONS, rpm: float = 0.0,
+def refused(detail: str) -> bool:
+    """The provider turned the request away (bad or missing key), so no later call can succeed."""
+    return "HTTP 401" in detail or "HTTP 403" in detail
+
+
+def out_of_quota(detail: str) -> bool:
+    """Still rate limited after the adapter's own retries: the day's free allowance is used up."""
+    return "HTTP 429" in detail
+
+
+def run_model(spec: str, llm: LLM, spots: list[dict], conditions=CONDITIONS, rpm: float = 0.0, max_calls: int = 0,
               out_dir: Path = RESULTS, sleep: Callable[[float], None] = time.sleep,
               clock: Callable[[], float] = time.monotonic, log=print) -> dict:
     """Run one model over every spot and condition. Decisions are appended to a .jsonl as they come
@@ -113,17 +123,29 @@ def run_model(spec: str, llm: LLM, spots: list[dict], conditions=CONDITIONS, rpm
     if log_path.exists():
         for line in log_path.read_text().splitlines():
             row = json.loads(line)
+            if row["action"] is None and (refused(row["detail"]) or out_of_quota(row["detail"])):
+                continue  # never an answer from the model; ask again
             done[(row["condition"], row["spot"])] = row
-    gap, last = (60.0 / rpm if rpm else 0.0), None
+    gap, last, asked, stopped = (60.0 / rpm if rpm else 0.0), None, 0, ""
     with log_path.open("a") as f:
         for cond in conditions:
             for i, spot in enumerate(spots):
-                if (cond, spot["id"]) in done:
+                if stopped or (cond, spot["id"]) in done:
                     continue
+                if max_calls and asked >= max_calls:
+                    stopped = f"reached the {max_calls}-question budget for this run"
+                    continue
+                asked += 1
                 if last is not None and gap and clock() - last < gap:
                     sleep(gap - (clock() - last))
                 last = clock()
                 action, detail = decide(llm, spot, cond)
+                if action is None and refused(detail):
+                    # stop here: scoring 600 refusals as 600 wrong answers would be a made-up result
+                    raise RuntimeError(f"{spec}: the provider refused the request, nothing was scored ({detail})")
+                if action is None and out_of_quota(detail):
+                    stopped = "rate limited after retries (daily allowance used up?)"
+                    continue
                 row = {"condition": cond, "spot": spot["id"], "action": action, "detail": detail,
                        "seconds": round(clock() - last, 3)}
                 done[(cond, spot["id"])] = row
@@ -131,6 +153,8 @@ def run_model(spec: str, llm: LLM, spots: list[dict], conditions=CONDITIONS, rpm
                 f.flush()
                 if (i + 1) % 25 == 0:
                     log(f"{spec} [{cond}] {i + 1}/{len(spots)}")
+    if stopped:
+        log(f"{spec}: stopped early, {stopped}; {len(done)}/{len(spots) * len(conditions)} answered so far, rerun to continue")
     result = {"model": spec, "conditions": {}, "usage": getattr(llm, "usage", None)}
     for cond in conditions:
         rows = [done[(cond, s["id"])] for s in spots if (cond, s["id"]) in done]
@@ -190,10 +214,12 @@ def main(argv: list[str] | None = None) -> None:
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="run models over the spot set")
     r.add_argument("--models", nargs="+", required=True,
-                   help="provider:model specs, or auto:PROVIDER:N to take N chat models from its listing")
+                   help="provider:model specs, or auto:PROVIDER:N[:TEXT] to take N chat models (whose id contains TEXT) from its listing")
     r.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS)
     r.add_argument("--limit", type=int, default=0, help="only the first N spots per opponent type (smoke test)")
     r.add_argument("--rpm", type=float, default=0.0, help="requests per minute cap, 0 = none")
+    r.add_argument("--max-calls", type=int, default=0,
+                   help="ask each model at most N new questions this run (to stay under a daily free allowance)")
     sub.add_parser("report", help="print the leaderboard and update README.md between its markers")
     sub.add_parser("baselines", help="print the no-model baselines as JSON")
     m = sub.add_parser("models", help="list a provider's model ids")
@@ -216,14 +242,17 @@ def main(argv: list[str] | None = None) -> None:
         specs: list[str] = []
         for spec in args.models:
             if spec.startswith("auto:"):
-                _, provider, n = spec.split(":")
-                specs += models.auto(provider, int(n))
+                _, provider, n, *text = spec.split(":", 3)
+                found = models.auto(provider, int(n), only=text[0] if text else "")
+                if not found:
+                    print(f"{spec}: no matching model in the provider's listing", file=sys.stderr)
+                specs += found
             else:
                 specs.append(spec)
         failed = []
         for spec in specs:
             try:
-                res = run_model(spec, models.resolve(spec), spots, args.conditions, args.rpm)
+                res = run_model(spec, models.resolve(spec), spots, args.conditions, args.rpm, args.max_calls)
             except Exception as e:  # noqa: BLE001 - one bad model must not sink the others
                 failed.append(spec)
                 print(f"{spec}: {e}", file=sys.stderr)
