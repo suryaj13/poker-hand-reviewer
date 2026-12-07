@@ -75,6 +75,7 @@ def main(argv: list[str] | None = None) -> None:
     summary |= {"no_answer": 0, "median_seconds": 0.0}
     out = {"model": f"logistic regression, {len(w)} weights", "note": f"not a language model; trained on {len(train):,} spots",
            "weights": len(w), "train_spots": counts, "conditions": {"read": summary}}
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(out, indent=1) + "\n")
     print(json.dumps({k: summary[k] for k in ("accuracy", "ev_loss_bb", "ev_loss_ci95", "call_rate")}
                      | {"weights": len(w), **counts}, indent=1))
