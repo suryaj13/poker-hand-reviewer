@@ -34,6 +34,9 @@ PROVIDERS: dict[str, Provider] = {
     "groq": Provider("https://api.groq.com/openai/v1", "GROQ_API_KEY", "free tier with a key"),
     "gemini": Provider("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY",
                        "free tier with a key"),
+    "cerebras": Provider("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY", "free tier with a key"),
+    "mistral": Provider("https://api.mistral.ai/v1", "MISTRAL_API_KEY", "free tier with a key"),
+    "nvidia": Provider("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY", "free development tier with a key"),
     "llm7": Provider("https://api.llm7.io/v1", "LLM7_API_KEY", "free key from dash.llm7.io"),
     "ollama": Provider("http://localhost:11434/v1", None, "local models"),
 }

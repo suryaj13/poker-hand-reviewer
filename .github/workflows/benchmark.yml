@@ -1,6 +1,7 @@
 name: benchmark
 # Runs the bluff-catching benchmark and commits the results to the branch it was started on.
-# Needs at least one repo secret: GEMINI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY or LLM7_API_KEY.
+# Needs at least one repo secret: GEMINI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY, CEREBRAS_API_KEY,
+# MISTRAL_API_KEY, NVIDIA_API_KEY or LLM7_API_KEY.
 # Free allowances are small (some are 20 to 50 questions a day), so a run stops cleanly when a
 # provider says it is out, keeps what was answered, and the next run carries on from there.
 on:
@@ -35,6 +36,9 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,7 +47,7 @@ jobs:
       - run: pip install -e .
       - name: models each provider lists right now
         run: |
-          for p in gemini openrouter groq llm7; do
+          for p in gemini openrouter groq cerebras mistral nvidia llm7; do
             echo "== $p"; handreview-bench models $p 2>&1 | grep -v -i "embed\|image\|tts\|audio" | head -80 || true
           done
       - name: run
