@@ -1,0 +1,79 @@
+{
+ "model": "gemini:gemini-3.5-flash-lite",
+ "conditions": {
+  "history": {
+   "n": 200,
+   "accuracy": 0.705,
+   "ev_loss_bb": 5.9996,
+   "ev_loss_ci95": [
+    3.6198,
+    8.6873
+   ],
+   "call_rate": 0.305,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.65,
+     "ev_loss_bb": 5.8509
+    },
+    "maniac": {
+     "accuracy": 0.625,
+     "ev_loss_bb": 8.4741
+    },
+    "nit": {
+     "accuracy": 0.675,
+     "ev_loss_bb": 8.8198
+    },
+    "station": {
+     "accuracy": 0.825,
+     "ev_loss_bb": 1.2133
+    },
+    "tag": {
+     "accuracy": 0.75,
+     "ev_loss_bb": 5.6396
+    }
+   },
+   "no_answer": 0,
+   "median_seconds": 0.68
+  },
+  "facts": {
+   "n": 200,
+   "accuracy": 0.72,
+   "ev_loss_bb": 4.074,
+   "ev_loss_ci95": [
+    2.3816,
+    6.2348
+   ],
+   "call_rate": 0.53,
+   "by_villain": {
+    "balanced": {
+     "accuracy": 0.7,
+     "ev_loss_bb": 5.8472
+    },
+    "maniac": {
+     "accuracy": 0.675,
+     "ev_loss_bb": 8.0027
+    },
+    "nit": {
+     "accuracy": 0.675,
+     "ev_loss_bb": 3.8335
+    },
+    "station": {
+     "accuracy": 0.725,
+     "ev_loss_bb": 1.3662
+    },
+    "tag": {
+     "accuracy": 0.825,
+     "ev_loss_bb": 1.3202
+    }
+   },
+   "no_answer": 0,
+   "median_seconds": 0.65
+  }
+ },
+ "usage": {
+  "calls": 480,
+  "prompt_tokens": 110940,
+  "completion_tokens": 22454,
+  "retries": 1
+ }
+}
