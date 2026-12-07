@@ -85,15 +85,17 @@ The baselines need no model: always call, always fold, a coin, pot odds against 
 | oracle (exact range) | 100.0% | 0.00 (0.00 to 0.00) | 50% | baseline |
 | bot: nit | 75.6% | 3.75 (2.46 to 5.16) | 40% | baseline |
 | bot: tag | 71.4% | 3.99 (2.70 to 5.45) | 49% | baseline |
+| **gemini:gemini-3.1-flash-lite** (history) | 75.5% | 4.06 (2.12 to 6.34) | 46% | 0.64s median |
+| **gemini:gemini-3.5-flash-lite** (facts) | 72.0% | 4.07 (2.38 to 6.23) | 53% | 0.65s median |
 | bot: balanced | 64.5% | 4.32 (3.09 to 5.77) | 66% | baseline |
+| **gemini:gemini-3.1-flash-lite** (facts) | 71.5% | 4.70 (2.88 to 6.97) | 56% | 0.72s median |
 | bot: maniac | 65.4% | 4.83 (3.61 to 6.20) | 66% | baseline |
 | pot odds vs a random hand | 60.0% | 5.35 (4.11 to 6.73) | 88% | baseline |
 | bot: station | 61.2% | 5.43 (4.20 to 6.76) | 81% | baseline |
+| **gemini:gemini-3.5-flash-lite** (history) | 70.5% | 6.00 (3.62 to 8.69) | 30% | 0.68s median |
 | always call | 50.0% | 6.69 (5.38 to 8.10) | 100% | baseline |
 | coin flip | 50.0% | 10.97 (8.97 to 13.08) | 50% | baseline |
 | always fold | 50.0% | 15.25 (11.01 to 19.89) | 0% | baseline |
-
-No model has been run yet. Only the baselines are real numbers so far.
 <!-- benchmark:end -->
 
 ```bash
