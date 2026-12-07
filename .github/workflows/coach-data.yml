@@ -1,0 +1,52 @@
+name: coach training data
+# Builds the training set for the max-exploit coach model: solves from max-exploit's solver, questions
+# about them, and answers written by a hosted open model (Gemma) and kept only when every figure in
+# them is in the solve. It lives here because this repo holds the GEMINI_API_KEY secret.
+on:
+  workflow_dispatch:
+    inputs:
+      solves: { description: "solves to generate", default: "250" }
+      seed: { description: "random seed (use a new one per batch)", default: "1" }
+      rpm: { description: "requests per minute per teacher model", default: "10" }
+  push:
+    branches: [coach-data]
+    paths: [".github/workflows/coach-data.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      SOLVES: ${{ inputs.solves || '250' }}
+      SEED: ${{ inputs.seed || '1' }}
+      RPM: ${{ inputs.rpm || '10' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: suryaj13/max-exploit, ref: coach-model, path: max-exploit }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: generate questions
+        run: cd max-exploit && node coach-model/gen.mjs --solves $SOLVES --seed $SEED --out /tmp/questions.jsonl
+      - name: teacher writes the answers (two models, half each)
+        run: |
+          cd max-exploit
+          node coach-model/teach.mjs --in /tmp/questions.jsonl --out /tmp/a0.jsonl --model gemma-4-31b-it --rpm $RPM --part 0/2 --minutes 300 &
+          node coach-model/teach.mjs --in /tmp/questions.jsonl --out /tmp/a1.jsonl --model gemma-4-26b-a4b-it --rpm $RPM --part 1/2 --minutes 300 &
+          wait
+      - name: commit the kept rows
+        if: always()
+        run: |
+          mkdir -p coach-data
+          cat /tmp/a0.jsonl /tmp/a1.jsonl > coach-data/batch-$SEED.jsonl 2>/dev/null || true
+          wc -l coach-data/*.jsonl || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coach-data
+          git diff --cached --quiet || git commit -m "coach training data: batch $SEED [skip ci]"
+          git pull --rebase
+          git push
