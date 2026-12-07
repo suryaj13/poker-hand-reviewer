@@ -7,7 +7,6 @@ on:
     inputs:
       solves: { description: "solves to generate", default: "250" }
       seed: { description: "random seed (use a new one per batch)", default: "1" }
-      rpm: { description: "requests per minute per teacher model", default: "10" }
   push:
     branches: [coach-data]
     paths: [".github/workflows/coach-data.yml"]
@@ -23,7 +22,6 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       SOLVES: ${{ inputs.solves || '250' }}
       SEED: ${{ inputs.seed || '1' }}
-      RPM: ${{ inputs.rpm || '10' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -32,17 +30,22 @@ jobs:
         with: { node-version: "22" }
       - name: generate questions
         run: cd max-exploit && node coach-model/gen.mjs --solves $SOLVES --seed $SEED --out /tmp/questions.jsonl
-      - name: teacher writes the answers (two models, half each)
+      - name: teacher writes the answers
+        # Flash Lite is fast but capped at 500 requests a day per model; Gemma has no useful daily cap but
+        # reasons at length, so it gets a slow lane. Each model takes its own slice of the questions.
         run: |
           cd max-exploit
-          node coach-model/teach.mjs --in /tmp/questions.jsonl --out /tmp/a0.jsonl --model gemma-4-31b-it --rpm $RPM --part 0/2 --minutes 300 &
-          node coach-model/teach.mjs --in /tmp/questions.jsonl --out /tmp/a1.jsonl --model gemma-4-26b-a4b-it --rpm $RPM --part 1/2 --minutes 300 &
+          t() { node coach-model/teach.mjs --in /tmp/questions.jsonl --out /tmp/a$1.jsonl --model $2 --rpm $3 --from $4 --to $5 --minutes 300 & }
+          t 0 gemini-3.5-flash-lite 12 0 470
+          t 1 gemini-3.1-flash-lite 12 470 940
+          t 2 gemma-4-31b-it 3 940 1240
+          t 3 gemma-4-26b-a4b-it 3 1240 1540
           wait
       - name: commit the kept rows
         if: always()
         run: |
           mkdir -p coach-data
-          cat /tmp/a0.jsonl /tmp/a1.jsonl > coach-data/batch-$SEED.jsonl 2>/dev/null || true
+          cat /tmp/a[0-3].jsonl > coach-data/batch-$SEED.jsonl 2>/dev/null || true
           wc -l coach-data/*.jsonl || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
