@@ -1,0 +1,597 @@
+{
+ "version": 1,
+ "cards": [
+  {
+   "id": "price-first",
+   "kind": "math",
+   "title": "Price the call before anything else",
+   "rule": "Divide what you must call by the pot after you call. That is the share of the time you have to win. If you cannot name a believable set of hands you beat that often, fold.",
+   "why": "Every river call is a bet at fixed odds. Reads, blockers and stories only matter through whether they move your winning chances above that number.",
+   "fails_when": "Never: the price is always the first step. It just is not the last one.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Book: David Sklansky, The Theory of Poker (pot odds and expected value)",
+     "url": ""
+    },
+    {
+     "title": "DeucesCracked: GTO bluff frequency on the river",
+     "url": "https://www.deucescracked.com/blog/gto-bluff-frequency-2026-modern-solver-balanced-river-bets"
+    }
+   ]
+  },
+  {
+   "id": "small-bet-defend-wide",
+   "kind": "math",
+   "title": "Against a small bet, fold only your worst hands",
+   "rule": "Facing a third of the pot or less you need to win about one time in five. Call with any hand that beats a bluff unless this opponent simply never bluffs.",
+   "why": "The price is so good that even a value-heavy betting range usually has enough bluffs or thin value bets you beat.",
+   "fails_when": "Against a tight-passive player whose small river bets are still only strong hands.",
+   "advice": "call",
+   "sources": [
+    {
+     "title": "Poker Academy: GTO vs exploitative poker, MDF and when to deviate",
+     "url": "https://poker.academy/blog/post/gto-poker-vs-exploitative-poker"
+    },
+    {
+     "title": "PokerSkill glossary: Minimum Defense Frequency",
+     "url": "https://www.pokerskill.com/poker-glossary/minimum-defense-frequency/"
+    }
+   ]
+  },
+  {
+   "id": "big-bet-polar",
+   "kind": "math",
+   "title": "A big river bet is polarised: ask only whether they bluff enough",
+   "rule": "When the bet is pot-sized or more, the bettor has either a very strong hand or nothing. A medium pair and a strong pair are the same hand here: both only beat bluffs. Decide on how often this opponent bluffs, not on how pretty your hand is.",
+   "why": "Large bets need more bluffs to stay balanced, and many players do not have them, so the bigger the bet the more the answer depends on the bettor.",
+   "fails_when": "When your hand beats some of the value hands too, it is no longer just a bluff-catcher.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "DeucesCracked: GTO bluff frequency on the river",
+     "url": "https://www.deucescracked.com/blog/gto-bluff-frequency-2026-modern-solver-balanced-river-bets"
+    },
+    {
+     "title": "Card Player: three areas where weak live players are easily exploited",
+     "url": "https://www.cardplayer.com/?p=1039161"
+    }
+   ]
+  },
+  {
+   "id": "mdf-is-a-ceiling",
+   "kind": "theory",
+   "title": "Minimum defence frequency is a ceiling, not a target",
+   "rule": "MDF (pot divided by pot plus bet) says how often you would need to continue to stop any two cards bluffing profitably. Defend less than that when the bettor's range is stronger than yours.",
+   "why": "Research on solved toy games found that defending at MDF over-calls whenever the bettor has a range advantage; a rule that subtracts for range advantage predicted the solved answer much better.",
+   "fails_when": "When your range is at least as strong as theirs, MDF is close to right.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Ganzfried & Chiswick: Most Important Fundamental Rule of Poker Strategy (arXiv 1906.09895)",
+     "url": "https://arxiv.org/abs/1906.09895"
+    },
+    {
+     "title": "Poker Academy: GTO vs exploitative poker, MDF and when to deviate",
+     "url": "https://poker.academy/blog/post/gto-poker-vs-exploitative-poker"
+    }
+   ]
+  },
+  {
+   "id": "mdf-needs-a-bluffer",
+   "kind": "theory",
+   "title": "MDF only protects you from someone who bluffs",
+   "rule": "Calling often enough to be unbluffable is the answer to an opponent who might bluff too much. If this opponent does not bluff, every extra call is just paying off value.",
+   "why": "MDF makes a bluffer indifferent. It says nothing about how to play a player who has already chosen not to bluff.",
+   "fails_when": "Against strong or over-aggressive players you should stay near it.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Card Player, Jonathan Little: Do Not Fold Too Often",
+     "url": "https://www.cardplayer.com/?p=1097098"
+    },
+    {
+     "title": "Phil Galfond: How understanding your player pool can boost your winrate",
+     "url": "https://www.philgalfond.com/articles/how-understanding-your-player-pool-can-boost-your-winrate"
+    },
+    {
+     "title": "PokerSkill glossary: Minimum Defense Frequency",
+     "url": "https://www.pokerskill.com/poker-glossary/minimum-defense-frequency/"
+    }
+   ]
+  },
+  {
+   "id": "mdf-does-not-pick-hands",
+   "kind": "theory",
+   "title": "MDF tells you how many hands, not which ones",
+   "rule": "Once you know roughly how much of your range should continue, pick the hands by what they beat and what they block, not by absolute strength.",
+   "why": "The formula is about the whole range. Which combos fill it depends on showdown value and card removal.",
+   "fails_when": "",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Poker Academy: GTO vs exploitative poker, MDF and when to deviate",
+     "url": "https://poker.academy/blog/post/gto-poker-vs-exploitative-poker"
+    },
+    {
+     "title": "GTO Wizard (via PokerNews): Understanding Blockers in Poker",
+     "url": "https://www.pokernews.com/strategy/understanding-blockers-in-poker-46531.htm"
+    }
+   ]
+  },
+  {
+   "id": "nit-bets-river",
+   "kind": "exploit",
+   "title": "When a tight-passive player bets the river, believe them",
+   "rule": "Against a player who rarely bets without a strong hand, fold your bluff-catchers to a river bet, even at a good price.",
+   "why": "Their betting range has almost no bluffs in it, so hands that only beat bluffs win far less often than the price needs.",
+   "fails_when": "When your hand beats part of what they bet for value, or the bet is tiny and they have shown they bet thin.",
+   "advice": "fold",
+   "sources": [
+    {
+     "title": "DeucesCracked: Exploitative adjustments by player type",
+     "url": "https://www.deucescracked.com/poker/strategy/exploitative-adjustments"
+    },
+    {
+     "title": "Card Player: three areas where weak live players are easily exploited",
+     "url": "https://www.cardplayer.com/?p=1039161"
+    },
+    {
+     "title": "Card Player, Jonathan Little: Do Not Fold Too Often",
+     "url": "https://www.cardplayer.com/?p=1097098"
+    }
+   ]
+  },
+  {
+   "id": "nit-raises-river",
+   "kind": "exploit",
+   "title": "A river raise from a tight player is the nuts or close to it",
+   "rule": "Fold everything short of a very strong hand to a river raise from a tight-passive opponent.",
+   "why": "Players who do not bluff-bet certainly do not bluff-raise. The raise also faces a range that already showed strength.",
+   "fails_when": "When you hold a hand near the top of what is possible on the board.",
+   "advice": "fold",
+   "sources": [
+    {
+     "title": "DeucesCracked: Exploitative adjustments by player type",
+     "url": "https://www.deucescracked.com/poker/strategy/exploitative-adjustments"
+    },
+    {
+     "title": "DeucesCracked: Bluff catching at small stakes online",
+     "url": "https://www.deucescracked.com/blog/bluff-catching-small-stakes-online-poker-2026"
+    }
+   ]
+  },
+  {
+   "id": "station-bets-mean-it",
+   "kind": "exploit",
+   "title": "A calling station that starts betting has a hand",
+   "rule": "A loose-passive player calls with almost anything but bets and raises only with real strength. When they lead or raise the river, fold bluff-catchers.",
+   "why": "Their passivity is the read. A passive player calls with strong hands instead of betting them, so when the bet finally comes the range is narrow and strong.",
+   "fails_when": "At very small bet sizes, where the price forgives being wrong often.",
+   "advice": "fold",
+   "sources": [
+    {
+     "title": "Poker Academy: How to exploit calling stations",
+     "url": "https://poker.academy/blog/post/crush-calling-stations-your-guide-to-success"
+    },
+    {
+     "title": "PokerStrategy.com: The adjustment to nits and calling stations is the same",
+     "url": "https://www.pokerstrategy.com/news/content/The-adjustment-to-Nits-and-Calling-stations-is-the-same_128179/"
+    },
+    {
+     "title": "Card Player, Jonathan Little: Combating Calling Stations",
+     "url": "https://cardplayer.com/poker-blogs/96-jonathan-little/entries/563246-combating-calling-stations"
+    }
+   ]
+  },
+  {
+   "id": "station-no-bluffs",
+   "kind": "exploit",
+   "title": "Do not bluff a calling station; bet thinner for value instead",
+   "rule": "Against a player who does not fold, drop your bluffs and bet more of your medium-strength hands, in bigger sizes.",
+   "why": "A bluff needs folds. A value bet needs calls from worse hands, which this player gives freely.",
+   "fails_when": "Once the sizing gets very large even stations start folding.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Poker Academy: How to exploit calling stations",
+     "url": "https://poker.academy/blog/post/crush-calling-stations-your-guide-to-success"
+    },
+    {
+     "title": "Card Player, Jonathan Little: Combating Calling Stations",
+     "url": "https://cardplayer.com/poker-blogs/96-jonathan-little/entries/563246-combating-calling-stations"
+    }
+   ]
+  },
+  {
+   "id": "maniac-call-down",
+   "kind": "exploit",
+   "title": "Against an over-bluffer, call wider than theory says",
+   "rule": "When a loose-aggressive opponent who bets and raises too much fires the river, call with any reasonable bluff-catcher at a normal price.",
+   "why": "If their range has more bluffs than the price requires, every bluff-catcher is a winning call. Against over-bluffing, defend past MDF.",
+   "fails_when": "When the board has made most of their bluffs into hands (four to a flush or straight), or they raise rather than bet.",
+   "advice": "call",
+   "sources": [
+    {
+     "title": "PokerSkill glossary: Minimum Defense Frequency",
+     "url": "https://www.pokerskill.com/poker-glossary/minimum-defense-frequency/"
+    },
+    {
+     "title": "DeucesCracked: Exploitative adjustments by player type",
+     "url": "https://www.deucescracked.com/poker/strategy/exploitative-adjustments"
+    }
+   ]
+  },
+  {
+   "id": "maniac-weak-catchers",
+   "kind": "exploit",
+   "title": "Even against a maniac, the worst bluff-catchers still lose to bluffs that improved",
+   "rule": "Calling wide does not mean calling with anything. Ace-high and bottom pairs lose to a lot of an aggressive player's 'bluffs', which are often small pairs and missed draws that paired.",
+   "why": "An over-bluffer's range is wide, not empty. Your hand has to beat the hands they are actually turning up with.",
+   "fails_when": "At a very good price.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "DeucesCracked: Exploitative adjustments by player type",
+     "url": "https://www.deucescracked.com/poker/strategy/exploitative-adjustments"
+    }
+   ]
+  },
+  {
+   "id": "regular-back-to-math",
+   "kind": "exploit",
+   "title": "Against a solid aggressive regular there is no free read: use price and blockers",
+   "rule": "A tight-aggressive or balanced opponent bets a mix of value and bluffs. Do not hero-fold strong hands or hero-call weak ones on a hunch; go back to the price, what the line represents and your blockers.",
+   "why": "The closer the opponent is to balanced, the less any single read is worth and the smaller the cost of either choice.",
+   "fails_when": "When you have a real sample on this specific player.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "DeucesCracked glossary: Population Tendencies",
+     "url": "https://www.deucescracked.com/learn/poker-glossary/population-tendencies"
+    },
+    {
+     "title": "Book: Michael Acevedo, Modern Poker Theory (solver-era theory)",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "id": "unknown-default-fold-big",
+   "kind": "exploit",
+   "title": "With no read, assume big river bets are short on bluffs",
+   "rule": "Against an unknown opponent, fold pure bluff-catchers to large river bets and raises. Most player pools do not bluff enough at big sizes.",
+   "why": "Under-bluffing the river, especially for large sizes, is the most consistently reported leak across player pools. Folding is the pool-level exploit until someone shows otherwise.",
+   "fails_when": "Against known aggressive players, and in games of strong regulars where big bets are closer to balanced.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Card Player: three areas where weak live players are easily exploited",
+     "url": "https://www.cardplayer.com/?p=1039161"
+    },
+    {
+     "title": "DeucesCracked glossary: Population Tendencies",
+     "url": "https://www.deucescracked.com/learn/poker-glossary/population-tendencies"
+    },
+    {
+     "title": "Phil Galfond: How understanding your player pool can boost your winrate",
+     "url": "https://www.philgalfond.com/articles/how-understanding-your-player-pool-can-boost-your-winrate"
+    }
+   ]
+  },
+  {
+   "id": "pool-overfolds-rivers",
+   "kind": "exploit",
+   "title": "If the pool under-bluffs rivers, it also over-folds them",
+   "rule": "Player pools settle into pairs of habits: because few people bluff rivers, most people fold them. Match the first habit (fold) and attack the second (bluff rivers more yourself).",
+   "why": "A sensible adjustment to a bad tendency becomes a tendency of its own, and most opponents will not re-adjust to you in particular.",
+   "fails_when": "Against opponents who do adjust to you.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Phil Galfond: How understanding your player pool can boost your winrate",
+     "url": "https://www.philgalfond.com/articles/how-understanding-your-player-pool-can-boost-your-winrate"
+    }
+   ]
+  },
+  {
+   "id": "passive-stays-passive",
+   "kind": "exploit",
+   "title": "Passive before the flop usually means passive after it",
+   "rule": "A player who limps and calls preflop tends to keep checking and calling later, so you see more cheap turns and rivers, and their rare aggression means more.",
+   "why": "Style carries across streets. It is one of the few reads available from the first few hands.",
+   "fails_when": "",
+   "advice": null,
+   "sources": [
+    {
+     "title": "GTO Wizard (via PokerNews): How to Exploit Non-GTO Players",
+     "url": "https://www.pokernews.com/strategy/how-to-exploit-non-gto-players-with-gto-wizard-49489.htm"
+    }
+   ]
+  },
+  {
+   "id": "river-raise-is-value",
+   "kind": "line",
+   "title": "River raises are rarely bluffs",
+   "rule": "Fold one-pair hands to a river raise unless the opponent is a known over-bluffer and the price is good.",
+   "why": "Raising the river as a bluff risks a lot against a range that already bet. Very few players do it often enough.",
+   "fails_when": "Against maniacs, and when you hold a hand close to the best possible.",
+   "advice": "fold",
+   "sources": [
+    {
+     "title": "DeucesCracked: Bluff catching at small stakes online",
+     "url": "https://www.deucescracked.com/blog/bluff-catching-small-stakes-online-poker-2026"
+    },
+    {
+     "title": "Card Player: three areas where weak live players are easily exploited",
+     "url": "https://www.cardplayer.com/?p=1039161"
+    },
+    {
+     "title": "Card Player, Ed Miller: river play tips",
+     "url": "https://www.cardplayer.com/?p=1035213"
+    }
+   ]
+  },
+  {
+   "id": "triple-barrel-is-strong",
+   "kind": "line",
+   "title": "Flop, turn and river bets together mean a strong range",
+   "rule": "When the same player has bet all three streets, give the river bet more credit than a single bet, and fold weak bluff-catchers.",
+   "why": "Each street of betting filters out the weak hands. Bets on the river after flop and turn bets tend to be strong.",
+   "fails_when": "Against opponents who barrel too much, where three bets are just their default.",
+   "advice": "fold",
+   "sources": [
+    {
+     "title": "Card Player, Ed Miller: river play tips",
+     "url": "https://www.cardplayer.com/?p=1035213"
+    }
+   ]
+  },
+  {
+   "id": "checked-turn-then-bets",
+   "kind": "line",
+   "title": "A river bet after a checked turn has more bluffs in it",
+   "rule": "If the opponent checked the turn and then bets the river, call more willingly with medium bluff-catchers.",
+   "why": "Strong hands usually bet the turn. Checking it caps the range, so the river bet contains more missed hands taking a stab, especially from recreational players.",
+   "fails_when": "Against tight-passive players, who check strong hands and still do not bluff.",
+   "advice": "call",
+   "sources": [
+    {
+     "title": "DeucesCracked: Bluff catching at small stakes online",
+     "url": "https://www.deucescracked.com/blog/bluff-catching-small-stakes-online-poker-2026"
+    }
+   ]
+  },
+  {
+   "id": "three-bet-pot-barrels",
+   "kind": "line",
+   "title": "In a re-raised pot, big river bets come from a narrow, strong range",
+   "rule": "When the opponent re-raised before the flop and is still betting the river, their range is concentrated in big pairs and big aces. Compare your hand to that, not to a random hand.",
+   "why": "Preflop aggression narrows the range before any board card arrives, and blockers matter most in these tight ranges.",
+   "fails_when": "Against players who re-raise very wide.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "GTO Wizard (via PokerNews): Understanding Blockers in Poker",
+     "url": "https://www.pokernews.com/strategy/understanding-blockers-in-poker-46531.htm"
+    },
+    {
+     "title": "Book: Matthew Janda, Applications of No-Limit Hold'em (thinking in ranges)",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "id": "donk-leads-not-weak",
+   "kind": "line",
+   "title": "A lead into the previous aggressor is not automatically weak",
+   "rule": "Do not treat a bet from the player who called the last street as a bluff by default. Judge it by the board and the player.",
+   "why": "The strongest six-player poker AI led into the previous aggressor far more often than professionals do, so the old advice against it was at least incomplete.",
+   "fails_when": "Recreational players' small leads are often weak made hands or draws.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Meta AI: Pluribus, the first AI to beat pros in six-player poker",
+     "url": "https://ai.meta.com/blog/pluribus-first-ai-to-beat-pros-in-6-player-poker/"
+    }
+   ]
+  },
+  {
+   "id": "strong-hands-call",
+   "kind": "board",
+   "title": "Two pair or better on a quiet board is not a bluff-catcher",
+   "rule": "With a real two pair or better, and no four-card flush or straight on the board, call a normal-sized river bet. Folding these is the expensive mistake.",
+   "why": "These hands beat a large part of a value range as well as every bluff.",
+   "fails_when": "Facing a river raise from a tight player, or on boards where a single card makes a straight or flush.",
+   "advice": "call",
+   "sources": [
+    {
+     "title": "Card Player, Ed Miller: river play tips",
+     "url": "https://www.cardplayer.com/?p=1035213"
+    },
+    {
+     "title": "Book: David Sklansky, The Theory of Poker (pot odds and expected value)",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "id": "counterfeit-two-pair",
+   "kind": "board",
+   "title": "Two pair with the board's pair is really one pair",
+   "rule": "When the board is paired and only one of your cards plays, treat your hand as one pair. Everyone has the board's pair.",
+   "why": "Hand names describe your best five cards, not your hand's strength relative to what the opponent can hold.",
+   "fails_when": "",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Book: Matthew Janda, Applications of No-Limit Hold'em (thinking in ranges)",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "id": "four-card-boards",
+   "kind": "board",
+   "title": "Four to a flush or straight shrinks every hand below it",
+   "rule": "On a board with four cards to a flush or a straight, pairs and two pairs without the key card are bluff-catchers at best. Fold them to real bets unless the opponent over-bluffs.",
+   "why": "One card in the opponent's hand now beats you, and those hands bet for value.",
+   "fails_when": "When you hold the key card yourself.",
+   "advice": "fold",
+   "sources": [
+    {
+     "title": "Book: Matthew Janda, Applications of No-Limit Hold'em (thinking in ranges)",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "id": "top-pair-vs-weak-pair",
+   "kind": "board",
+   "title": "Not all bluff-catchers are equal: some beat thin value too",
+   "rule": "Top pair and overpairs beat thin value bets as well as bluffs. Underpairs and bottom pairs beat only bluffs. Call the first group more often than the second at the same price.",
+   "why": "If the opponent ever value-bets worse, part of their value range is paying you.",
+   "fails_when": "Against big polarised bets, where nobody is value-betting worse than top pair.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "GTO Wizard (via PokerNews): Understanding Blockers in Poker",
+     "url": "https://www.pokernews.com/strategy/understanding-blockers-in-poker-46531.htm"
+    },
+    {
+     "title": "Poker Academy: GTO vs exploitative poker, MDF and when to deviate",
+     "url": "https://poker.academy/blog/post/gto-poker-vs-exploitative-poker"
+    }
+   ]
+  },
+  {
+   "id": "unblock-the-bluffs",
+   "kind": "blockers",
+   "title": "The best bluff-catchers do not hold the cards their bluffs are made of",
+   "rule": "Between two hands of the same strength, call with the one that does not contain the missed-draw cards. Holding their bluff cards means they bluff less often.",
+   "why": "Your cards remove combinations from their range. Blocking bluffs makes a bluff-catcher worse; blocking value makes it better.",
+   "fails_when": "Against opponents whose bluffs are not built from missed draws.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "GTO Wizard (via PokerNews): Understanding Blockers in Poker",
+     "url": "https://www.pokernews.com/strategy/understanding-blockers-in-poker-46531.htm"
+    },
+    {
+     "title": "Card Player: Blockers for Beginners, Part II",
+     "url": "https://cardplayer.com/cardplayer-poker-magazines/66520-bestbet-36-16/articles/24873-blockers-for-beginners-part-ii"
+    }
+   ]
+  },
+  {
+   "id": "nut-blocker",
+   "kind": "blockers",
+   "title": "Holding the ace of the flush suit removes their best hands",
+   "rule": "On a three-flush board, the bare ace of that suit blocks the nut flush. It makes bluff-catching slightly better and is also a classic card to bluff with.",
+   "why": "Fewer nut combinations in their range means a slightly higher share of bluffs.",
+   "fails_when": "It is a small effect. It does not turn a clear fold into a call.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "GTO Wizard (via PokerNews): Understanding Blockers in Poker",
+     "url": "https://www.pokernews.com/strategy/understanding-blockers-in-poker-46531.htm"
+    },
+    {
+     "title": "Card Player: Blockers for Beginners, Part II",
+     "url": "https://cardplayer.com/cardplayer-poker-magazines/66520-bestbet-36-16/articles/24873-blockers-for-beginners-part-ii"
+    }
+   ]
+  },
+  {
+   "id": "reads-beat-blockers",
+   "kind": "blockers",
+   "title": "A solid read outweighs card removal",
+   "rule": "Use blockers to break ties in close spots. If you know this opponent bluffs far too much or far too little, that decides the hand before blockers get a vote.",
+   "why": "Blockers shift a range by a few combinations. A player who never bluffs shifts it by all of them.",
+   "fails_when": "Between balanced opponents in tight ranges, where blockers are most of what there is.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "GTO Wizard (via PokerNews): Understanding Blockers in Poker",
+     "url": "https://www.pokernews.com/strategy/understanding-blockers-in-poker-46531.htm"
+    }
+   ]
+  },
+  {
+   "id": "frequency-and-size",
+   "kind": "theory",
+   "title": "Range advantage sets how often to bet; nut advantage sets how big",
+   "rule": "Whoever's range is stronger overall can bet often and small. Whoever holds more of the very best hands can bet big. Read an opponent's size as a claim about nut hands.",
+   "why": "Solver strategies bet small and often on boards that favour the raiser's whole range and reserve big bets for boards where they hold the nuts and the opponent cannot.",
+   "fails_when": "",
+   "advice": null,
+   "sources": [
+    {
+     "title": "VIP-Grinders: Range advantage and nut advantage explained",
+     "url": "https://www.vip-grinders.com/range-advantage-and-nut-advantage-in-poker-explained/"
+    }
+   ]
+  },
+  {
+   "id": "value-bet-thin",
+   "kind": "theory",
+   "title": "Most players do not value-bet the river thinly enough",
+   "rule": "If nobody has shown strength, bet your decent pairs on the river. Ask which worse hands call, not whether you might be beaten.",
+   "why": "Top poker AIs make thin river value bets that people skip, and river passivity is a common human leak.",
+   "fails_when": "Against players who check-raise rivers as a bluff.",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Meta AI: Pluribus, the first AI to beat pros in six-player poker",
+     "url": "https://ai.meta.com/blog/pluribus-first-ai-to-beat-pros-in-6-player-poker/"
+    },
+    {
+     "title": "Card Player, Ed Miller: river play tips",
+     "url": "https://www.cardplayer.com/?p=1035213"
+    }
+   ]
+  },
+  {
+   "id": "close-spots-are-cheap",
+   "kind": "theory",
+   "title": "If it is close, it does not cost much either way",
+   "rule": "When price, read and blockers leave you near indifferent, pick one and move on. Save the effort for spots where one choice is clearly better.",
+   "why": "At equilibrium many hands mix between calling and folding because both are worth about the same. The big losses come from clear mistakes, not coin flips.",
+   "fails_when": "",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Book: Bill Chen & Jerrod Ankenman, The Mathematics of Poker (bluffing ratios and indifference)",
+     "url": ""
+    },
+    {
+     "title": "Meta AI: Pluribus, the first AI to beat pros in six-player poker",
+     "url": "https://ai.meta.com/blog/pluribus-first-ai-to-beat-pros-in-6-player-poker/"
+    }
+   ]
+  },
+  {
+   "id": "gto-is-the-baseline",
+   "kind": "theory",
+   "title": "Balanced play is where you start, not where you finish",
+   "rule": "Play near balance against unknowns and strong players. Move away from it only as far as your evidence about this opponent or pool justifies.",
+   "why": "A balanced strategy cannot be exploited but does not punish mistakes fully. Exploiting a stable leak earns more, at the cost of being exploitable yourself.",
+   "fails_when": "",
+   "advice": null,
+   "sources": [
+    {
+     "title": "Poker Academy: GTO vs exploitative poker, MDF and when to deviate",
+     "url": "https://poker.academy/blog/post/gto-poker-vs-exploitative-poker"
+    },
+    {
+     "title": "Phil Galfond: How understanding your player pool can boost your winrate",
+     "url": "https://www.philgalfond.com/articles/how-understanding-your-player-pool-can-boost-your-winrate"
+    },
+    {
+     "title": "Book: Michael Acevedo, Modern Poker Theory (solver-era theory)",
+     "url": ""
+    }
+   ]
+  }
+ ]
+}

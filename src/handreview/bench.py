@@ -30,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SPOTS = ROOT / "bench" / "spots.json"
 RESULTS = ROOT / "bench" / "results"
 CONDITIONS = ("history", "facts", "read")
+# "coach" is "read" plus notes retrieved from the heuristics library. It is not in the default set.
+ALL_CONDITIONS = (*CONDITIONS, "coach")
 START, END = "<!-- benchmark:start -->", "<!-- benchmark:end -->"
 
 
@@ -47,12 +49,20 @@ def prompt(spot: dict, condition: str) -> str:
     lines += [f"  {street}: {', '.join(acts)}" for street, acts in spot["streets"].items() if acts]
     lines.append(f"The pot is now {spot['pot_bb']:g}bb including the villain's bet, and it costs you "
                  f"{spot['to_call_bb']:g}bb to call.")
-    if condition in ("facts", "read"):
+    if condition in ("facts", "read", "coach"):
         lines.append(f"Computed: you hold {spot['made_hand']}; your equity against a random hand is "
                      f"{spot['equity_vs_random']:.0%}; to break even on a call you need "
                      f"{spot['need_equity']:.0%} against the hands the villain actually bets.")
-    if condition == "read":
+    if condition in ("read", "coach"):
         lines.append(f"Read on the villain: {spot['villain_name']} ({spot['villain_style']}).")
+    if condition == "coach":
+        from . import heuristics
+
+        notes = heuristics.coach_notes(spot, heuristics.load_library(), heuristics.load_measured())
+        if notes:
+            lines.append("Coaching notes retrieved for this spot. A record in brackets is how the rule did on "
+                         "separate practice spots against these opponents:")
+            lines += notes
     lines.append('Answer with JSON only: {"action": "call" or "fold", "reason": "one sentence"}')
     return "\n".join(lines)
 
@@ -186,7 +196,8 @@ def report(spots: list[dict], out_dir: Path = RESULTS) -> str:
         res = json.loads(path.read_text())
         for cond, s in res.get("conditions", {}).items():
             models += 1
-            extra = f"{s['median_seconds']:g}s median" + (f", {s['no_answer']} unanswered" if s["no_answer"] else "")
+            extra = res.get("note") or (
+                f"{s['median_seconds']:g}s median" + (f", {s['no_answer']} unanswered" if s["no_answer"] else ""))
             rows.append(fmt(f"**{res['model']}** ({cond})", s, extra))
     site = {"spots": len(spots), "baselines": baselines(spots), "models": [
         json.loads(p.read_text()) for p in (sorted(out_dir.glob("*.json")) if out_dir.exists() else [])]}
@@ -215,7 +226,7 @@ def main(argv: list[str] | None = None) -> None:
     r = sub.add_parser("run", help="run models over the spot set")
     r.add_argument("--models", nargs="+", required=True,
                    help="provider:model specs, or auto:PROVIDER:N[:TEXT] to take N chat models (whose id contains TEXT) from its listing")
-    r.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS)
+    r.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=ALL_CONDITIONS)
     r.add_argument("--limit", type=int, default=0, help="only the first N spots per opponent type (smoke test)")
     r.add_argument("--rpm", type=float, default=0.0, help="requests per minute cap, 0 = none")
     r.add_argument("--max-calls", type=int, default=0,

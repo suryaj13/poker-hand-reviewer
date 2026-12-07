@@ -152,6 +152,27 @@ handreview-bench models llm7        # what a provider serves right now
 
 Everything except Anthropic goes through one dependency-free OpenAI-compatible adapter (`llm.py`) that retries 429s and 5xx with backoff and counts calls and tokens.
 
+## heuristics library: advice with a measured record
+
+The reviewer's advice comes from a library of 32 rules of thumb drawn from solver research,
+training-site articles and the theory books, each written in plain words with its sources. The ten
+that say "call" or "fold" are checked against exact answers on thousands of practice spots, so each
+carries a record per opponent type. "Against a small bet, fold only your worst hands" is right 90% of
+the time against the over-bluffing bot and 13% of the time against the calling station; the library
+knows that and only retrieves the rule where it holds.
+
+Retrieval is a structured match on the spot first, then BM25 text search from
+[rag-eval-engine](https://github.com/suryaj13/rag-eval-engine). The benchmark has a `coach` prompt
+style that adds the retrieved notes, so what retrieval does to a model's decisions is a number, not a
+claim. Details and the full table: [heuristics/README.md](heuristics/README.md).
+
+```bash
+pip install -e ".[rag]"
+handreview-heuristics show nit-12        # the notes retrieved for one test spot
+handreview-heuristics player             # "just follow the library" on the 200 test spots
+handreview-bench run --models gemini:<model> --conditions read coach
+```
+
 ## roadmap
 
 - [x] a labelled benchmark with an exact answer key (200 river spots graded by max-exploit's range reader)
