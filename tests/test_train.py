@@ -36,4 +36,4 @@ def test_reference_model_runs_and_writes_a_leaderboard_row(tmp_path):
 def test_generator_uses_seeds_the_benchmark_does_not():
     src = (ROOT / "bench" / "make_train_spots.mjs").read_text()
     assert "1_000_000 + SHARD" in src and "TEST_SEEDS" in src
-    assert subprocess.run(["node", "--check", str(ROOT / "bench" / "make_train_spots.mjs")]).returncode == 0
+    assert subprocess.run(["node", "--check", str(ROOT / "bench" / "make_train_spots.mjs")], check=False).returncode == 0
