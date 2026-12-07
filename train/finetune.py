@@ -171,7 +171,7 @@ def main(argv: list[str] | None = None) -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     order = balanced_order(train, args.samples, rng)
     steps = (len(order) + args.batch - 1) // args.batch
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps, pct_start=0.05)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=max(steps, 3), pct_start=max(0.05, 2 / max(steps, 3)))
     start, seen, running = time.monotonic(), 0, None
     for step, (ids, mask, labels) in enumerate(batches(tok, order, args.batch, rng), 1):
         ids, mask, labels = ids.to(device), mask.to(device), labels.to(device)
