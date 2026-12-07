@@ -50,6 +50,11 @@ jobs:
           wc -l data/*.jsonl
       - name: reference model (logistic regression)
         run: python train/baseline.py --train 'data/train-*.jsonl'
+      - name: measure the heuristics library and score it as a player
+        run: |
+          pip install -e ".[rag]"
+          handreview-heuristics measure --train 'data/train-*.jsonl'
+          handreview-heuristics player
       - name: fine-tune and score
         run: >
           python train/finetune.py --train 'data/train-*.jsonl'
@@ -64,7 +69,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bench/results docs/benchmark.json README.md
+          git add bench/results docs/benchmark.json README.md heuristics/measured.json
           git diff --cached --quiet || git commit -m "small model: training results [skip ci]"
           git pull --rebase
           git push

@@ -1,0 +1,285 @@
+{
+ "practice_spots": 8000,
+ "cards": {
+  "price-first": {
+   "applies": 8000,
+   "share": 1.0
+  },
+  "small-bet-defend-wide": {
+   "applies": 2048,
+   "share": 0.256,
+   "right": 0.3276,
+   "bb_lost_per_use": 3.888,
+   "by_villain": {
+    "balanced": {
+     "applies": 644,
+     "right": 0.4922
+    },
+    "maniac": {
+     "applies": 212,
+     "right": 0.8962
+    },
+    "station": {
+     "applies": 1160,
+     "right": 0.1284
+    },
+    "tag": {
+     "applies": 32,
+     "right": 0.4688
+    }
+   }
+  },
+  "big-bet-polar": {
+   "applies": 1121,
+   "share": 0.1401
+  },
+  "mdf-is-a-ceiling": {
+   "applies": 2604,
+   "share": 0.3255
+  },
+  "mdf-needs-a-bluffer": {
+   "applies": 2653,
+   "share": 0.3316
+  },
+  "mdf-does-not-pick-hands": {
+   "applies": 2604,
+   "share": 0.3255
+  },
+  "nit-bets-river": {
+   "applies": 1227,
+   "share": 0.1534,
+   "right": 0.9739,
+   "bb_lost_per_use": 0.422,
+   "by_villain": {
+    "nit": {
+     "applies": 1227,
+     "right": 0.9739
+    }
+   }
+  },
+  "nit-raises-river": {
+   "applies": 111,
+   "share": 0.0139,
+   "right": 0.9189,
+   "bb_lost_per_use": 3.11,
+   "by_villain": {
+    "nit": {
+     "applies": 111,
+     "right": 0.9189
+    }
+   }
+  },
+  "station-bets-mean-it": {
+   "applies": 1334,
+   "share": 0.1668,
+   "right": 0.9768,
+   "bb_lost_per_use": 0.26,
+   "by_villain": {
+    "station": {
+     "applies": 1334,
+     "right": 0.9768
+    }
+   }
+  },
+  "station-no-bluffs": {
+   "applies": 1600,
+   "share": 0.2
+  },
+  "maniac-call-down": {
+   "applies": 325,
+   "share": 0.0406,
+   "right": 0.9108,
+   "bb_lost_per_use": 1.895,
+   "by_villain": {
+    "maniac": {
+     "applies": 325,
+     "right": 0.9108
+    }
+   }
+  },
+  "maniac-weak-catchers": {
+   "applies": 1134,
+   "share": 0.1417
+  },
+  "regular-back-to-math": {
+   "applies": 3200,
+   "share": 0.4
+  },
+  "unknown-default-fold-big": {
+   "applies": 0,
+   "share": 0.0
+  },
+  "pool-overfolds-rivers": {
+   "applies": 0,
+   "share": 0.0
+  },
+  "passive-stays-passive": {
+   "applies": 3200,
+   "share": 0.4
+  },
+  "river-raise-is-value": {
+   "applies": 316,
+   "share": 0.0395,
+   "right": 0.9019,
+   "bb_lost_per_use": 2.65,
+   "by_villain": {
+    "balanced": {
+     "applies": 84,
+     "right": 0.7381
+    },
+    "nit": {
+     "applies": 92,
+     "right": 0.9674
+    },
+    "station": {
+     "applies": 62,
+     "right": 0.9839
+    },
+    "tag": {
+     "applies": 78,
+     "right": 0.9359
+    }
+   }
+  },
+  "triple-barrel-is-strong": {
+   "applies": 2132,
+   "share": 0.2665,
+   "right": 0.978,
+   "bb_lost_per_use": 0.307,
+   "by_villain": {
+    "balanced": {
+     "applies": 537,
+     "right": 0.9516
+    },
+    "nit": {
+     "applies": 556,
+     "right": 1.0
+    },
+    "station": {
+     "applies": 405,
+     "right": 1.0
+    },
+    "tag": {
+     "applies": 634,
+     "right": 0.9669
+    }
+   }
+  },
+  "checked-turn-then-bets": {
+   "applies": 59,
+   "share": 0.0074,
+   "right": 0.9153,
+   "bb_lost_per_use": 0.329,
+   "by_villain": {
+    "balanced": {
+     "applies": 27,
+     "right": 0.8889
+    },
+    "maniac": {
+     "applies": 16,
+     "right": 1.0
+    },
+    "tag": {
+     "applies": 16,
+     "right": 0.875
+    }
+   }
+  },
+  "three-bet-pot-barrels": {
+   "applies": 3486,
+   "share": 0.4358
+  },
+  "donk-leads-not-weak": {
+   "applies": 0,
+   "share": 0.0
+  },
+  "strong-hands-call": {
+   "applies": 1188,
+   "share": 0.1485,
+   "right": 0.6684,
+   "bb_lost_per_use": 4.288,
+   "by_villain": {
+    "balanced": {
+     "applies": 288,
+     "right": 0.7639
+    },
+    "maniac": {
+     "applies": 200,
+     "right": 0.9
+    },
+    "nit": {
+     "applies": 225,
+     "right": 0.4622
+    },
+    "station": {
+     "applies": 207,
+     "right": 0.5604
+    },
+    "tag": {
+     "applies": 268,
+     "right": 0.6493
+    }
+   }
+  },
+  "counterfeit-two-pair": {
+   "applies": 1317,
+   "share": 0.1646
+  },
+  "four-card-boards": {
+   "applies": 727,
+   "share": 0.0909,
+   "right": 0.8996,
+   "bb_lost_per_use": 1.132,
+   "by_villain": {
+    "balanced": {
+     "applies": 180,
+     "right": 0.7611
+    },
+    "nit": {
+     "applies": 151,
+     "right": 1.0
+    },
+    "station": {
+     "applies": 218,
+     "right": 0.9908
+    },
+    "tag": {
+     "applies": 178,
+     "right": 0.8427
+    }
+   }
+  },
+  "top-pair-vs-weak-pair": {
+   "applies": 5194,
+   "share": 0.6492
+  },
+  "unblock-the-bluffs": {
+   "applies": 2371,
+   "share": 0.2964
+  },
+  "nut-blocker": {
+   "applies": 104,
+   "share": 0.013
+  },
+  "reads-beat-blockers": {
+   "applies": 1425,
+   "share": 0.1781
+  },
+  "frequency-and-size": {
+   "applies": 3613,
+   "share": 0.4516
+  },
+  "value-bet-thin": {
+   "applies": 0,
+   "share": 0.0
+  },
+  "close-spots-are-cheap": {
+   "applies": 1852,
+   "share": 0.2315
+  },
+  "gto-is-the-baseline": {
+   "applies": 3200,
+   "share": 0.4
+  }
+ }
+}
