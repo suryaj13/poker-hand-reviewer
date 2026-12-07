@@ -9,7 +9,7 @@ on:
       seed: { description: "random seed (use a new one per batch)", default: "1" }
       rpm: { description: "requests per minute per teacher model", default: "10" }
   push:
-    branches: [coach-data]
+    branches: [coach-data-probe]
     paths: [".github/workflows/coach-data.yml"]
 
 permissions:
@@ -21,8 +21,8 @@ jobs:
     timeout-minutes: 350
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      SOLVES: ${{ inputs.solves || '250' }}
-      SEED: ${{ inputs.seed || '1' }}
+      SOLVES: ${{ inputs.solves || '5' }}
+      SEED: ${{ inputs.seed || '99' }}
       RPM: ${{ inputs.rpm || '10' }}
     steps:
       - uses: actions/checkout@v4
