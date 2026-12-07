@@ -8,7 +8,8 @@ trained on, next to the same model before training.
 
     python train/finetune.py --train 'data/train-*.jsonl' --base HuggingFaceTB/SmolLM2-135M-Instruct
 
-Runs on CPU. `--smoke` swaps in a tiny random model and tokenizer built on the spot, to test the
+Uses a GPU when there is one. On a free CI machine's CPU it is far too slow to be useful (the first
+run managed 176 examples in four hours), so train on a GPU. `--smoke` swaps in a tiny random model and tokenizer built on the spot, to test the
 plumbing without downloading anything (its scores mean nothing).
 """
 from __future__ import annotations
@@ -80,9 +81,9 @@ class LocalLLM:
     @torch.no_grad()
     def __call__(self, prompt: str) -> str:
         ids, _ = chat(self.tok, prompt)
-        out = self.model.generate(torch.tensor([ids]), max_new_tokens=self.max_new_tokens, do_sample=False,
+        out = self.model.generate(torch.tensor([ids], device=self.model.device), max_new_tokens=self.max_new_tokens, do_sample=False,
                                   pad_token_id=self.tok.pad_token_id)
-        new = out[0, len(ids):]
+        new = out[0, len(ids):].cpu()
         self.usage["calls"] += 1
         self.usage["prompt_tokens"] += len(ids)
         self.usage["completion_tokens"] += len(new)
@@ -155,9 +156,11 @@ def main(argv: list[str] | None = None) -> None:
         short = args.base.split("/")[-1]
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model.to(device)
     params = sum(p.numel() for p in model.parameters())
     size = f"{params / 1e6:.0f}M parameters"
-    print(f"{short}: {size}, {torch.get_num_threads()} threads", flush=True)
+    print(f"{short}: {size}, on {device}, {torch.get_num_threads()} threads", flush=True)
 
     if not args.skip_before:
         model.eval()
@@ -171,7 +174,9 @@ def main(argv: list[str] | None = None) -> None:
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps, pct_start=0.05)
     start, seen, running = time.monotonic(), 0, None
     for step, (ids, mask, labels) in enumerate(batches(tok, order, args.batch, rng), 1):
-        loss = model(input_ids=ids, attention_mask=mask, labels=labels).loss
+        ids, mask, labels = ids.to(device), mask.to(device), labels.to(device)
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            loss = model(input_ids=ids, attention_mask=mask, labels=labels).loss
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
