@@ -129,6 +129,17 @@ Keys live in the server's environment and never come from the request; `HANDREVI
 
 There is no hosted instance; this runs wherever you start it.
 
+## review a whole session
+
+```bash
+handreview-batch data/sessions/sample_session.txt --model llm7:gpt-4.1-nano-2025-04-14 \
+    --out reviews.jsonl --summary summary.json --concurrency 4
+```
+
+Splits a PokerStars session export into hands (dropping each `*** SUMMARY ***` block), skips hands where hero never checked, called, bet or raised (preflop folds and walks are most of a real session and would be most of the bill; `--all` reviews them anyway), and reviews the rest a few at a time, each hand with its own trace. A hand that won't parse or whose review raises becomes one error row; the rest of the session still runs. Every hand is appended to `reviews.jsonl` as it finishes, so after a crash `--resume` copies the reviewed hands over and sends only the missing ones to the model.
+
+The summary has hands by status (`reviewed`, `skipped`, `duplicate`, `parse_error`, `review_error`, `resumed`), street grades, the worst spots (blunders first, with the better line), and the merged call trace: calls, tokens, latency percentiles and cost (null unless every call has a price, same rule as the service). `data/sessions/sample_session.txt` is a synthetic five-hand export covering each case.
+
 ## model selection
 
 One `provider:model` string picks the adapter, the endpoint and the key, in the CLI, the benchmark and the web app:
@@ -161,7 +172,7 @@ Everything except Anthropic goes through one dependency-free OpenAI-compatible a
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)
 - [x] trace logging (per-node latency, tokens, cost) and an HTTP service around the pipeline
-- [ ] batch mode over a full session export
+- [x] batch mode over a full session export
 
 Figures regenerate from real parser and graph runs: `pip install -e ".[dev,viz]" && python scripts/make_figures.py`. The trace uses the scripted LLM from the test suite, so no API key is needed.
 
