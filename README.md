@@ -107,6 +107,26 @@ Runs are resumable (every decision is appended to `bench/results/*.jsonl`), an a
 
 Limits: river call-or-fold only, heads-up, against scripted bots rather than people, and one prompt per spot at temperature 0. It measures bluff-catching against known player types, not poker in general.
 
+### grading the reviewer's written verdicts
+
+A coach doesn't make the decision, it judges one. `handreview-verdicts` turns each of the 200 spots into two review cases, hero called and hero folded, and asks for a review in the street reviewer's own schema (`grade`, `reason`, `better_line`). A verdict is right when it grades the right play `good`/`ok` and the wrong play `mistake`/`blunder`; for a flagged mistake it also checks that `better_line` names the other action. Every spot appears once as a right play and once as a wrong one, so approving everything and flagging everything both score exactly 50%.
+
+No-model reviewers on the 400 cases (deterministic, computed on CPU with `handreview-verdicts baselines`):
+
+| reviewer | verdicts right | stake-weighted | right plays flagged | wrong plays approved |
+|---|---|---|---|---|
+| oracle (exact range) | 100.0% | 100.0% | 0% | 0% |
+| pot odds vs a random hand | 60.0% | 75.6% | 40% | 40% |
+| approve everything | 50.0% | 50.0% | 0% | 100% |
+| flag everything | 50.0% | 50.0% | 100% | 0% |
+
+"Stake-weighted" weights each case by the big blinds at stake (|EV(call)|). The score also counts contradictory spots (both the call and the fold approved, or both flagged). No model has been run through it yet.
+
+```bash
+handreview-verdicts baselines
+handreview-verdicts run --models groq:llama-3.3-70b-versatile --condition facts   # resumable, rows in bench/results/verdicts/
+```
+
 ## run it as a service, with every model call traced
 
 ```bash
@@ -168,6 +188,7 @@ Everything except Anthropic goes through one dependency-free OpenAI-compatible a
 - [x] a labelled benchmark with an exact answer key (200 river spots graded by max-exploit's range reader)
 - [x] model selection across providers, including free ones
 - [ ] grade the reviewer's written verdicts against the same answer key (today the benchmark scores the call-or-fold decision)
+  - done: `handreview-verdicts` grades call/fold reviews of all 200 spots (verdict, better line, contradictions) with no-model baselines; still to do: a real model run, and grading verdicts from the full LangGraph pipeline rather than a single review call
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)
