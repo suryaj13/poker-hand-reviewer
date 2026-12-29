@@ -66,3 +66,22 @@ def test_js_equity_matches_python():
             assert eq == pytest.approx(equity(hole, board), abs=1e-12)
         else:  # independent Monte Carlo runs
             assert eq == pytest.approx(equity(hole, board, iters=20000), abs=0.02)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_js_parser_matches_python_on_tournament_amounts(tmp_path):
+    from test_parser import TOURNAMENT
+
+    path = tmp_path / "tournament.txt"
+    path.write_text(TOURNAMENT)
+    js = json.loads(subprocess.run(["node", str(ROOT / "docs" / "parity.js"), str(path)],
+                                   capture_output=True, text=True, check=True).stdout)["hands"][0]
+    py = parse_hand(TOURNAMENT)
+    assert (js["small_blind"], js["big_blind"], js["stacks"]) == (
+        py.small_blind, py.big_blind, py.stacks)
+    assert js["actions"] == {s: [[a.player, a.verb, a.amount] for a in acts]
+                             for s, acts in py.actions.items()}
+    # antes are dead money: 3 x 250 + blinds 1,000 + raise to 4,000 called by the big blind
+    assert js["pots"]["preflop"] == 750 + 1000 + 4000 + 4000
+    # flop: Hero 41,210 in, Villain1 all-in for 41,210 (17,500 + 23,710)
+    assert js["pots"]["flop"] == 9750 + 41210 * 2
