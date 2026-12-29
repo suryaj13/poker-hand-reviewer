@@ -65,7 +65,7 @@ export ANTHROPIC_API_KEY=...
 handreview data/hands/sample_1.txt
 ```
 
-Parses PokerStars-style NLHE histories. Three samples live in `data/hands/`.
+Parses PokerStars-style NLHE histories, cash and tournament: amounts with thousands separators (`1,000/2,000`, `45,210 in chips`) and antes (recorded as `antes`, dead money outside the street bets). Three samples live in `data/hands/`.
 
 The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a JS port of the parser and the graph: same prompts, same judge rules, same retry and timeout handling. `tests/test_web_parity.py` checks it against the Python.
 
