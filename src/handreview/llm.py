@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -57,12 +58,23 @@ def call_json(
     raise LLMError(reasons)
 
 
+_REASONING = re.compile(r"<(thought|think|thinking)>.*?</\1>", re.DOTALL | re.IGNORECASE)
+
+
 def _strip_fences(text: str) -> str:
-    text = text.strip()
+    """The JSON part of a reply. Some models write their reasoning first inside <thought> or <think>
+    tags, wrap the object in a code fence, or add a sentence around it; all of that is dropped. A
+    reasoning block that never closes means the reply was cut off before the answer."""
+    text = _REASONING.sub("", text).strip()
+    if re.search(r"<(thought|think|thinking)>", text, re.IGNORECASE):
+        raise ValueError("the reply was cut off inside the model's reasoning, before any answer")
     if text.startswith("```"):
-        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.split("\n", 1)[-1] if "\n" in text else text[3:]
         text = text.rsplit("```", 1)[0]
-    return text.strip()
+    text = text.strip()
+    if not text.startswith("{") and "{" in text and "}" in text:   # a sentence before or after the object
+        text = text[text.index("{"):text.rindex("}") + 1]
+    return text
 
 
 class AnthropicLLM:
@@ -91,7 +103,7 @@ class OpenAICompatLLM:
     Gemini's compatibility endpoint, a local Ollama, or a keyless gateway. Retries 429 and 5xx with
     backoff (honouring Retry-After) and keeps a running count of calls and tokens in `usage`."""
 
-    def __init__(self, model: str, base_url: str, api_key: str | None = None, max_tokens: int = 512,
+    def __init__(self, model: str, base_url: str, api_key: str | None = None, max_tokens: int = 2048,
                  temperature: float = 0.0, timeout_s: float = 60.0, retries: int = 4,
                  sleep: Callable[[float], None] = time.sleep, opener=None):
         import urllib.request
