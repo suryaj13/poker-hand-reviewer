@@ -65,7 +65,9 @@ export ANTHROPIC_API_KEY=...
 handreview data/hands/sample_1.txt
 ```
 
-Parses PokerStars-style NLHE histories, cash and tournament: amounts with thousands separators (`1,000/2,000`, `45,210 in chips`) and antes (recorded as `antes`, dead money outside the street bets). Three samples live in `data/hands/`.
+Parses PokerStars-style hold'em histories, cash and tournament: amounts with thousands separators (`1,000/2,000`, `45,210 in chips`) and antes (recorded as `antes`, dead money outside the street bets). Three samples live in `data/hands/`.
+
+**4-card Omaha (PLO) works too**, with its own math. The game comes from the header (`Omaha Pot Limit`), and since an Omaha hand is exactly two hole cards plus exactly three board cards, `equity.py` scores the best of those 60 five-card hands: four hearts in hand with one on the board is not a flush, and the ace of hearts on a four-heart board is not the nut flush. Draws count only two-hole-card hands (an Omaha flush draw needs two of the suit in hand, and one connecting board card is no straight draw at all), with wraps named as such. Equity vs a random 4-card hand is seeded Monte Carlo over 6,000 deals (standard error under 0.7 points), cached per spot so a judge retry doesn't redo it. Each player has 60 five-card hands per deal, so the five-card values come from lookup tables keyed by sorted ranks (6,175 non-flush, 1,287 flush entries, built once in 0.06 s from `evaluate7` itself): 1,500 deals went from 1.03–1.05 s to 0.054–0.059 s with identical results (same seed, same deals), and 6,000 deals take 0.22–0.23 s (median of 3 per street, 2-vCPU Intel Xeon @ 2.1 GHz cloud container, Python 3.13; `python scripts/bench_equity.py`). Games this math would get wrong (Hi/Lo, 5- and 6-card Omaha, stud, draw) are refused with a parse error instead of reviewed with hold'em numbers, and so is a hand whose hole-card count doesn't match its game. The web app reviews hold'em only and says so when it is given an Omaha hand.
 
 The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a JS port of the parser and the graph: same prompts, same judge rules, same retry and timeout handling. `tests/test_web_parity.py` checks it against the Python.
 
@@ -173,6 +175,7 @@ Everything except Anthropic goes through one dependency-free OpenAI-compatible a
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)
 - [x] trace logging (per-node latency, tokens, cost) and an HTTP service around the pipeline
 - [x] batch mode over a full session export
+- [x] 4-card Omaha (PLO): parser, two-hole-card evaluator, Omaha draws and equity in the review prompts (CLI, service, batch; the web app refuses Omaha instead of using hold'em math)
 
 Figures regenerate from real parser and graph runs: `pip install -e ".[dev,viz]" && python scripts/make_figures.py`. The trace uses the scripted LLM from the test suite, so no API key is needed.
 

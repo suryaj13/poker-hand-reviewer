@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import functools
 import operator
 from typing import Annotated, TypedDict
 
@@ -36,12 +37,24 @@ class State(TypedDict, total=False):
     report: dict
 
 
+def _label(hand: Hand) -> str:
+    """Game name for prompts. Hold'em stays "NLHE", the text the web app's prompts share."""
+    return "NLHE" if hand.game == "holdem" else hand.game_name
+
+
 def equity_line(hand: Hand, street: str) -> str:
     """Computed facts the reviewer should use instead of guessing (equity.py)."""
     board = hand.board_on(street)
-    eq = equity(hand.hero_cards, board)
-    return (f"Computed: hero has {describe(hand.hero_cards, board)}; "
+    eq = _equity(tuple(hand.hero_cards), tuple(board), hand.game)
+    rule = " (Omaha: exactly two hole cards play)" if hand.game == "omaha" else ""
+    return (f"Computed: hero has {describe(hand.hero_cards, board, hand.game)}{rule}; "
             f"equity vs a random hand {eq:.0%}. Use these numbers, don't guess.")
+
+
+@functools.lru_cache(maxsize=256)
+def _equity(hole: tuple[str, ...], board: tuple[str, ...], game: str) -> float:
+    """Same numbers every time for the same spot (seeded), so a judge retry doesn't redo them."""
+    return equity(list(hole), list(board), iters=3000 if game == "holdem" else 6000, game=game)
 
 
 def build_graph(llm: LLM, max_rounds: int = 2, timeout_s: float = 30.0):
@@ -49,7 +62,7 @@ def build_graph(llm: LLM, max_rounds: int = 2, timeout_s: float = 30.0):
         hand = state["hand"]
         played = hand.streets_played()
         prompt = (
-            "You are a poker coach. Given this NLHE hand, list which streets contain hero "
+            f"You are a poker coach. Given this {_label(hand)} hand, list which streets contain hero "
             "decisions worth reviewing.\n"
             f"Hero: {hand.hero} holding {' '.join(hand.hero_cards)}\n"
             + "\n".join(hand.street_summary(s) for s in played)
