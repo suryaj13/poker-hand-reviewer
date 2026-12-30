@@ -16,12 +16,18 @@ const ACTION = new RegExp(String.raw`^(?<name>[^:]+): (?<verb>posts|folds|checks
 
 export class ParseError extends Error {}
 
+// The browser does hold'em math only. Omaha plays exactly two hole cards, so its equity and
+// made hands would come out wrong here: refuse it, and every game parser.py refuses too.
+const NOT_HOLDEM = /Omaha|Hi\/Lo|5 Card|6 Card|Courchevel|Stud|Razz|Draw|Badugi|HORSE|8-Game|Mixed/i;
+
 const fmt = (x) => String(+x);  // Python's :g for these amounts
 
 export function parseHand(text) {
   const lines = text.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const m0 = lines.length ? lines[0].match(HEADER) : null;
   if (!m0) throw new ParseError("missing 'Hand #<id> ... <sb>/<bb>' header");
+  const game = lines[0].match(NOT_HOLDEM);
+  if (game) throw new ParseError(`the web app reviews hold'em only ('${game[0]}' in the header); 4-card Omaha works in the Python CLI: handreview <file>`);
   const hand = { id: m0.groups.id, smallBlind: num(m0.groups.sb), bigBlind: num(m0.groups.bb), stacks: {},
                  hero: null, heroCards: [], board: [], actions: Object.fromEntries(STREETS.map((s) => [s, []])) };
   let street = "preflop", m;

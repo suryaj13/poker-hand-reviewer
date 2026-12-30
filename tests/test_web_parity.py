@@ -85,3 +85,18 @@ def test_js_parser_matches_python_on_tournament_amounts(tmp_path):
     assert js["pots"]["preflop"] == 750 + 1000 + 4000 + 4000
     # flop: Hero 41,210 in, Villain1 all-in for 41,210 (17,500 + 23,710)
     assert js["pots"]["flop"] == 9750 + 41210 * 2
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_js_refuses_omaha_instead_of_using_holdem_math():
+    from test_omaha import PLO
+
+    script = ("import { parseHand } from './docs/engine.js';"
+              "const text = process.argv[1];"
+              "try { parseHand(text); console.log('parsed'); }"
+              "catch (e) { console.log(e.constructor.name + ': ' + e.message); }")
+    run = lambda text: subprocess.run(
+        ["node", "--input-type=module", "-e", script, text], cwd=ROOT,
+        capture_output=True, text=True, check=True).stdout
+    assert run(PLO).startswith("ParseError: the web app reviews hold'em only ('Omaha'")
+    assert run((ROOT / "data" / "hands" / "sample_1.txt").read_text()).strip() == "parsed"
