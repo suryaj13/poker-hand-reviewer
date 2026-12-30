@@ -94,7 +94,7 @@ def test_omaha_hands_use_exactly_two_hole_cards(hole, board, want):
 
 def test_omaha_never_beats_the_any_five_hand_and_matches_it_when_it_can():
     rng = random.Random(3)
-    for _ in range(300):
+    for _ in range(2000):
         cards = rng.sample(DECK, 9)
         hole, board = cards[:4], cards[4:]
         best_any = evaluate7(hole + board)
@@ -108,6 +108,21 @@ def test_omaha_never_beats_the_any_five_hand_and_matches_it_when_it_can():
         evaluate_omaha(["Ah", "Kh", "Qh", "Jh"], ["2c", "3d"])
     with pytest.raises(ValueError, match="game"):
         evaluate(["Ah", "Kh"], ["2c", "3d", "4s"], game="stud")
+
+
+def test_five_card_tables_match_evaluate7():
+    import handreview.equity as eq
+
+    eq._build_tables()
+    assert (len(eq._PLAIN), len(eq._FLUSH)) == (6175, 1287)
+    rng = random.Random(7)
+    for _ in range(20_000):
+        hand = rng.sample(DECK, 5)
+        ranks = tuple(sorted(DECK.index(c) // 4 for c in hand))
+        flush = len({c[1] for c in hand}) == 1
+        assert (eq._FLUSH if flush else eq._PLAIN)[ranks] == evaluate7(hand)
+    for ranks, v in eq._FLUSH.items():  # every flush entry, straight flushes included
+        assert v == evaluate7([eq.RANKS[r] + "s" for r in ranks])
 
 
 def test_omaha_equity():

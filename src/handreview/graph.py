@@ -54,7 +54,7 @@ def equity_line(hand: Hand, street: str) -> str:
 @functools.lru_cache(maxsize=256)
 def _equity(hole: tuple[str, ...], board: tuple[str, ...], game: str) -> float:
     """Same numbers every time for the same spot (seeded), so a judge retry doesn't redo them."""
-    return equity(list(hole), list(board), iters=3000 if game == "holdem" else 1500, game=game)
+    return equity(list(hole), list(board), iters=3000 if game == "holdem" else 6000, game=game)
 
 
 def build_graph(llm: LLM, max_rounds: int = 2, timeout_s: float = 30.0):
