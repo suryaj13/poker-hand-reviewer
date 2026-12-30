@@ -18,6 +18,7 @@ viz = ["matplotlib>=3.8", "pillow>=10"]
 handreview = "handreview.cli:main"
 handreview-bench = "handreview.bench:main"
 handreview-batch = "handreview.batch:main"
+handreview-verdicts = "handreview.verdicts:main"
 handreview-serve = "handreview.service:main"
 
 [build-system]
