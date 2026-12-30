@@ -82,12 +82,58 @@ def evaluate7(cards: list[str]) -> int:
     return score(0, singles[:5])
 
 
+# Five-card lookup tables for Omaha, which scores 60 five-card hands per player per deal.
+# A five-card hand's value depends only on its ranks and on whether all five share a suit,
+# so every value `evaluate7` can give a five-card hand is precomputed once, keyed by the
+# sorted rank tuple: 6,175 rank multisets that aren't flushes, 1,287 that can be. Same ints as
+# `evaluate7`, so Omaha and hold'em scores stay comparable.
+_PLAIN: dict[tuple[int, ...], int] = {}
+_FLUSH: dict[tuple[int, ...], int] = {}
+
+
+def _build_tables() -> None:
+    for ranks in itertools.combinations_with_replacement(range(13), 5):
+        if max(ranks.count(r) for r in ranks) > 4:
+            continue
+        seen: dict[int, int] = {}
+        suits = []
+        for r in ranks:  # same-rank cards get different suits
+            suits.append(seen.get(r, 0))
+            seen[r] = suits[-1] + 1
+        if len(set(suits)) == 1:  # five distinct ranks, all suit 0: break the flush
+            suits[0] = 1
+        cards = [RANKS[r] + SUITS[s] for r, s in zip(ranks, suits)]
+        _PLAIN[ranks] = evaluate7(cards)
+        if len(set(ranks)) == 5:
+            _FLUSH[ranks] = evaluate7([RANKS[r] + "h" for r in ranks])
+
+
+def _omaha_best(hole: list[tuple[int, int]], board: list[tuple[int, int]]) -> int:
+    if not _PLAIN:
+        _build_tables()
+    plain, flush = _PLAIN, _FLUSH
+    pairs = [(r1, r2, s1 if s1 == s2 else -1)
+             for (r1, s1), (r2, s2) in itertools.combinations(hole, 2)]
+    triples = [(a, b, c, sa if sa == sb == sc else -2)
+               for (a, sa), (b, sb), (c, sc) in itertools.combinations(board, 3)]
+    best = 0
+    for r1, r2, sp in pairs:
+        for a, b, c, st in triples:
+            key = tuple(sorted((r1, r2, a, b, c)))
+            v = flush[key] if sp == st else plain[key]
+            best = max(best, v)
+    return best
+
+
 def evaluate_omaha(hole: list[str], board: list[str]) -> int:
-    """Best Omaha hand: exactly 2 of `hole` with exactly 3 of `board` (3 to 5 board cards)."""
+    """Best Omaha hand: exactly 2 of `hole` with exactly 3 of `board` (3 to 5 board cards).
+
+    Equal to the max of `evaluate7` over every 2-hole + 3-board hand (tests check it), read
+    from the five-card tables instead of evaluated 60 times.
+    """
     if len(board) < 3:
         raise ValueError(f"an Omaha hand needs at least 3 board cards, got {len(board)}")
-    return max(evaluate7(list(h) + list(b)) for h in itertools.combinations(hole, 2)
-               for b in itertools.combinations(board, 3))
+    return _omaha_best([card(c) for c in hole], [card(c) for c in board])
 
 
 def evaluate(hole: list[str], board: list[str], game: str = "holdem") -> int:
@@ -239,10 +285,12 @@ def _equity_omaha(hero: list[str], board: list[str], iters: int, seed: int) -> f
     deck = [c for c in DECK if c not in dead]
     need = 5 - len(board)
     rng = random.Random(seed)
+    parsed = {c: card(c) for c in deck + hero + board}
+    hero_c, board_c = [parsed[c] for c in hero], [parsed[c] for c in board]
     win = 0.0
     for _ in range(iters):
-        draw = rng.sample(deck, 4 + need)
-        b = board + draw[4:]
-        h, w = evaluate_omaha(hero, b), evaluate_omaha(draw[:4], b)
+        draw = rng.sample(deck, 4 + need)  # same deals, in the same order, as evaluating strings
+        b = board_c + [parsed[c] for c in draw[4:]]
+        h, w = _omaha_best(hero_c, b), _omaha_best([parsed[c] for c in draw[:4]], b)
         win += 1.0 if h > w else 0.5 if h == w else 0.0
     return win / iters
