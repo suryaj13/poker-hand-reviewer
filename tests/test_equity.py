@@ -52,3 +52,68 @@ def test_draws():
     assert describe(["7s", "6s"], ["8s", "5d", "2s"]) == "high card + flush draw + open-ended straight draw"
     assert describe(["Ah", "Kd"], ["Qs", "Jd", "2c"]) == "high card + gutshot straight draw"
     assert describe(["7s", "6s"], ["8s", "5d", "2s", "Kh", "4c"]) == "straight (8-high)"
+
+
+def _reference_equity(hero, board, iters=3000, seed=0):
+    """The straightforward algorithm: score both hands as strings for every villain hand x
+    runout (turn and river), or for every seeded deal (earlier). `equity` must match it exactly."""
+    dead = set(hero) | set(board)
+    deck = [c for c in DECK if c not in dead]
+    need = 5 - len(board)
+    win = total = 0.0
+    if need <= 1:
+        for v in itertools.combinations(deck, 2):
+            rest = [c for c in deck if c not in v]
+            for run in itertools.combinations(rest, need):
+                b = board + list(run)
+                h, w = evaluate7(hero + b), evaluate7(list(v) + b)
+                win += 1.0 if h > w else 0.5 if h == w else 0.0
+                total += 1
+        return win / total
+    rng = random.Random(seed)
+    for _ in range(iters):
+        draw = rng.sample(deck, 2 + need)
+        b = board + draw[2:]
+        h, w = evaluate7(hero + b), evaluate7(draw[:2] + b)
+        win += 1.0 if h > w else 0.5 if h == w else 0.0
+        total += 1
+    return win / total
+
+
+# boards where only one suit can flush, where it already has, and where none can
+FLUSH_SPOTS = [
+    (["Ah", "2c"], ["Kh", "Qh", "Jh", "Th", "9h"]),  # five hearts on board: board plays
+    (["2h", "3c"], ["Kh", "Qh", "7h", "4h", "9s"]),  # four hearts: any heart beats hero's
+    (["Ah", "Kd"], ["Qh", "7h", "2h", "9c", "9d"]),  # three hearts on a paired board
+    (["Ts", "9s"], ["8s", "7s", "2d", "Kh"]),  # turn: open-ended straight flush draw
+    (["Ac", "Ad"], ["Kh", "Qs", "7d", "2c", "5h"]),  # rainbow: nobody can flush
+    (["7c", "7d"], ["7h", "7s", "Kc", "Kd"]),  # quads on the turn
+]
+
+
+@pytest.mark.parametrize("hero,board", FLUSH_SPOTS)
+def test_exact_equity_on_flush_boards_matches_brute_force(hero, board):
+    assert equity(hero, board) == _reference_equity(hero, board)
+
+
+def test_exact_equity_matches_brute_force_on_random_spots():
+    rng = random.Random(7)
+    for i in range(30):
+        cards = rng.sample(DECK, 7 if i < 24 else 6)  # 24 rivers, 6 turns
+        hero, board = cards[:2], cards[2:]
+        assert equity(hero, board) == _reference_equity(hero, board), (hero, board)
+
+
+def test_seeded_monte_carlo_is_unchanged():
+    rng = random.Random(8)
+    for n_board in (0, 0, 3, 3):
+        cards = rng.sample(DECK, 2 + n_board)
+        hero, board = cards[:2], cards[2:]
+        for seed in (0, 5):
+            assert equity(hero, board, iters=500, seed=seed) == \
+                _reference_equity(hero, board, iters=500, seed=seed)
+
+
+def test_lowercase_cards_still_parse():
+    assert evaluate7(["ah", "KH", "qh", "jh", "th", "2c", "3d"]) == \
+        evaluate7(["Ah", "Kh", "Qh", "Jh", "Th", "2c", "3d"])
