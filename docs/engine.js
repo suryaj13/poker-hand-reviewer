@@ -327,9 +327,27 @@ export function equity(hero, board, iters = 3000, seed = 0) {
   let win = 0, total = 0;
   const tally = (v, b) => { const h = evaluate7([...hero, ...b]), w = evaluate7([...v, ...b]); win += h > w ? 1 : h === w ? 0.5 : 0; total++; };
   if (need <= 1) {
-    for (const v of combos(deck, 2)) {
-      const rest = deck.filter((c) => c !== v[0] && c !== v[1]);
-      for (const run of combos(rest, need)) tally(v, [...board, ...run]);
+    // exact, as equity.py does it: hero scored once per runout, villain hands grouped by
+    // (ranks, which cards are the one suit that can flush) and each group scored once
+    for (const run of combos(deck, need)) {
+      const b = [...board, ...run], rest = deck.filter((c) => !run.includes(c));
+      const h = evaluate7([...hero, ...b]);
+      const perSuit = [0, 0, 0, 0];
+      for (const c of b) perSuit[cardOf(c)[1]]++;
+      const fs = perSuit.findIndex((n) => n >= 3);
+      const code = rest.map((c) => { const [r, s] = cardOf(c); return r * 2 + (s === fs ? 1 : 0); });
+      const groups = new Map();
+      for (let i = 0; i < rest.length; i++) {
+        for (let j = i + 1; j < rest.length; j++) {
+          const x = code[i], y = code[j], key = x <= y ? x * 32 + y : y * 32 + x, g = groups.get(key);
+          if (g) g.n++; else groups.set(key, { v: [rest[i], rest[j]], n: 1 });
+        }
+      }
+      for (const { v, n } of groups.values()) {
+        const w = evaluate7([...v, ...b]);
+        win += n * (h > w ? 1 : h === w ? 0.5 : 0);
+        total += n;
+      }
     }
     return win / total;
   }
