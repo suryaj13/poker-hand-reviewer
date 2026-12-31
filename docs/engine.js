@@ -4,13 +4,21 @@
 // tests/test_web_parity.py checks the parser against the Python one.
 
 export const STREETS = ["preflop", "flop", "turn", "river"];
-const HEADER = /Hand #(?<id>\w+).*?\$?(?<sb>[\d.]+)\/\$?(?<bb>[\d.]+)/;
-const SEAT = /^Seat (?<seat>\d+): (?<name>.+?) \(\$?(?<stack>[\d.]+)/;
+// thousands come with commas ("1,000/2,000", "raises 2,000 to 4,000"); see parser.py
+const NUM = String.raw`(?<![\d,.])\d[\d,]*(?:\.\d+)?`;
+const num = (x) => +x.replaceAll(",", "");
+const HEADER = new RegExp(String.raw`Hand #(?<id>\w+).*?\$?(?<sb>${NUM})\/\$?(?<bb>${NUM})`);
+const SEAT = new RegExp(String.raw`^Seat (?<seat>\d+): (?<name>.+?) \(\$?(?<stack>${NUM})`);
 const DEALT = /^Dealt to (?<name>.+?) \[(?<cards>[^\]]+)\]/;
 const BOARD = /^\*\*\* (?<street>FLOP|TURN|RIVER) \*\*\*(?<cards>.*)/;
-const ACTION = /^(?<name>[^:]+): (?<verb>posts|folds|checks|calls|bets|raises)(?: (?:small|big) blind)?(?: \$?(?<a>[\d.]+))?(?: to \$?(?<to>[\d.]+))?/;
+const ANTE = new RegExp(String.raw`^(?<name>[^:]+): posts the ante \$?(?<a>${NUM})`);
+const ACTION = new RegExp(String.raw`^(?<name>[^:]+): (?<verb>posts|folds|checks|calls|bets|raises)(?: (?:small|big) blind)?(?: \$?(?<a>${NUM}))?(?: to \$?(?<to>${NUM}))?`);
 
 export class ParseError extends Error {}
+
+// The browser does hold'em math only. Omaha plays exactly two hole cards, so its equity and
+// made hands would come out wrong here: refuse it, and every game parser.py refuses too.
+const NOT_HOLDEM = /Omaha|Hi\/Lo|5 Card|6 Card|Courchevel|Stud|Razz|Draw|Badugi|HORSE|8-Game|Mixed/i;
 
 const fmt = (x) => String(+x);  // Python's :g for these amounts
 
@@ -18,19 +26,22 @@ export function parseHand(text) {
   const lines = text.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const m0 = lines.length ? lines[0].match(HEADER) : null;
   if (!m0) throw new ParseError("missing 'Hand #<id> ... <sb>/<bb>' header");
-  const hand = { id: m0.groups.id, smallBlind: +m0.groups.sb, bigBlind: +m0.groups.bb, stacks: {},
+  const game = lines[0].match(NOT_HOLDEM);
+  if (game) throw new ParseError(`the web app reviews hold'em only ('${game[0]}' in the header); 4-card Omaha works in the Python CLI: handreview <file>`);
+  const hand = { id: m0.groups.id, smallBlind: num(m0.groups.sb), bigBlind: num(m0.groups.bb), stacks: {},
                  hero: null, heroCards: [], board: [], actions: Object.fromEntries(STREETS.map((s) => [s, []])) };
   let street = "preflop", m;
   for (const line of lines.slice(1)) {
-    if ((m = line.match(SEAT))) hand.stacks[m.groups.name] = +m.groups.stack;
+    if ((m = line.match(SEAT))) hand.stacks[m.groups.name] = num(m.groups.stack);
     else if ((m = line.match(DEALT))) { hand.hero = m.groups.name; hand.heroCards = m.groups.cards.split(/\s+/); }
     else if ((m = line.match(BOARD))) {
       street = m.groups.street.toLowerCase();
       hand.board = [...m.groups.cards.matchAll(/\[([^\]]+)\]/g)].map((x) => x[1]).join(" ").split(/\s+/).filter(Boolean);
     } else if (line.startsWith("***")) continue;
-    else if ((m = line.match(ACTION))) {
+    else if ((m = line.match(ANTE) || line.match(ACTION))) {
       if (!(m.groups.name in hand.stacks)) throw new ParseError(`action by unseated player: '${m.groups.name}'`);
-      hand.actions[street].push({ player: m.groups.name, verb: m.groups.verb, amount: +(m.groups.to || m.groups.a || 0) });
+      const raw = m.groups.to || m.groups.a;
+      hand.actions[street].push({ player: m.groups.name, verb: m.groups.verb || "antes", amount: raw ? num(raw) : 0 });
     }
   }
   if (hand.hero === null) throw new ParseError("no 'Dealt to' line, can't tell who hero is");
@@ -50,7 +61,8 @@ export function potByStreet(h) {
   for (const s of STREETS) {
     const committed = {};
     for (const a of h.actions[s]) {
-      if (a.verb === "raises") committed[a.player] = a.amount;
+      if (a.verb === "antes") pot += a.amount;  // dead money: not part of anyone's street bet
+      else if (a.verb === "raises") committed[a.player] = a.amount;
       else if (["posts", "calls", "bets"].includes(a.verb)) committed[a.player] = (committed[a.player] || 0) + a.amount;
     }
     const live = Object.values(committed).sort((x, y) => y - x).concat([0]);
@@ -120,6 +132,25 @@ export function anthropicLLM(apiKey, model = "claude-sonnet-5-5", maxTokens = 10
     usage.input = (usage.input || 0) + (body.usage?.input_tokens || 0);
     usage.output = (usage.output || 0) + (body.usage?.output_tokens || 0);
     return body.content?.[0]?.text ?? "";
+  };
+}
+
+// Any OpenAI-compatible chat-completions endpoint (OpenRouter, Groq, a keyless gateway, a local Ollama).
+export function openAICompatLLM(baseUrl, apiKey, model, maxTokens = 1024, usage = {}) {
+  return async (prompt) => {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
+      body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, messages: [{ role: "user", content: prompt }] }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403) {
+      const e = new Error(body?.error?.message || "API key rejected"); e.name = "AuthError"; throw e;
+    }
+    if (!res.ok) throw new Error(`API ${res.status}: ${body?.error?.message || res.statusText}`);
+    usage.input = (usage.input || 0) + (body.usage?.prompt_tokens || 0);
+    usage.output = (usage.output || 0) + (body.usage?.completion_tokens || 0);
+    return body.choices?.[0]?.message?.content ?? "";
   };
 }
 

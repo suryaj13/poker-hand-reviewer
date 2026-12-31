@@ -1,4 +1,4 @@
-import { ParseError, anthropicLLM, boardOn, describe, equity, parseHand, potByStreet, reviewHand,
+import { ParseError, anthropicLLM, openAICompatLLM, boardOn, describe, equity, parseHand, potByStreet, reviewHand,
          scriptedDemoLLM, streetsPlayed } from "./engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7,8 +7,8 @@ const SAMPLES = [
   ["sample_2.txt", "#1002 · JJ in a 3-bet pot"],
   ["sample_3.txt", "#1003 · 76s check-raise, rivers a straight"],
 ];
-const C = { panel: "#1c2129", line: "#30363d", fg: "#e6edf3", muted: "#8b949e", blue: "#58a6ff",
-            green: "#3fb950", red: "#f85149", purple: "#d2a8ff", orange: "#f0883e" };
+const C = { panel: "#1c1c1c", line: "#3a3a3a", fg: "#f5f5f5", muted: "#a3a3a3", blue: "#7cb5ff",
+            green: "#4ade80", red: "#fb7185", purple: "#c4a7ff", orange: "#fbbf24" };
 const SUITS = { h: ["♥", "r"], d: ["♦", "r"], s: ["♠", "b"], c: ["♣", "b"] };
 let mode = "demo", sample1 = "", hand = null, running = false;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -34,7 +34,7 @@ function hint() {
   $("modehint").textContent = mode === "demo"
     ? (isS1 ? "demo replays tests/test_graph.py: flop passes, river gets rejected then fixed, turn ends unresolved."
             : "demo mode only replays hand #1001. Switch to real model to review this hand.")
-    : "a review makes about 4–8 API calls on your key.";
+    : "a review makes about 4–8 model calls.";
   $("go").disabled = running || !hand || (mode === "demo" && !isS1);
 }
 
@@ -47,10 +47,10 @@ function renderTable() {
     const b = boardOn(hand, s), shown = s === "flop" ? b : s === "preflop" ? [] : b.slice(-1);
     const acts = hand.actions[s].map((a) => `<div class="${a.player === hand.hero ? "h" : ""}">${esc(a.player)} ${a.verb}${a.amount ? `${a.verb === "raises" ? " to" : ""} ${money(a.amount)}` : ""}</div>`).join("");
     const eq = equity(hand.heroCards, b), pct = Math.round(eq * 100);
-    const col = pct >= 65 ? "var(--green)" : pct >= 45 ? "var(--yellow)" : "var(--red)";
+    const col = pct >= 65 ? "var(--green)" : pct >= 45 ? "var(--orange)" : "var(--red)";
     return `<div class="st"><h4>${s} · pot ${money(pots[s])}</h4><div class="cards">${shown.map(card).join("")}</div>
       <div class="made">${esc(describe(hand.heroCards, b))}</div>
-      <div class="eq" title="hero equity vs a uniformly random hand"><div style="width:${pct}%;background:${col}"></div><span>${pct}% equity vs random</span></div>
+      <div class="eq" title="hero equity vs a uniformly random hand"><div style="width:${pct}%;background:${col}"></div><span>${pct}% vs random</span></div>
       <div class="acts">${acts}</div></div>`;
   }).join("");
   $("felt").innerHTML = `<div class="st"><h4>${esc(hand.hero)} (hero) · ${money(hand.smallBlind)}/${money(hand.bigBlind)}</h4><div class="cards">${hand.heroCards.map(card).join("")}</div>
@@ -96,12 +96,12 @@ function log(msg, cls = "") { $("log").insertAdjacentHTML("beforeend", `<div cla
 $("go").addEventListener("click", async () => {
   if (!hand || running) return;
   const live = mode === "live";
-  if (live && !$("key").value.trim()) { $("modehint").textContent = "paste an Anthropic API key first."; return; }
+  if (live && PROVIDERS[$("provider").value].key && !PROVIDERS[$("provider").value].custom && !$("key").value.trim()) { $("modehint").textContent = "paste an API key for this provider first."; return; }
   running = true; hint();
   $("log").innerHTML = ""; $("report").innerHTML = '<div class="empty">running…</div>';
-  $("demotag").innerHTML = live ? "" : '<span class="demo-tag">demo · scripted test model, not AI</span>';
+  $("demotag").innerHTML = live ? "" : '<span class="demo-tag">scripted test model, not AI</span>';
   const usage = {}, st = { sub: {} }, t0 = performance.now();
-  const llm = live ? anthropicLLM($("key").value.trim(), $("model").value, 1024, usage) : scriptedDemoLLM();
+  const llm = live ? liveLLM(usage) : scriptedDemoLLM();
   const ts = () => `${((performance.now() - t0) / 1000).toFixed(1)}s`;
   const emit = (e) => {
     if (e.node === "plan") {
@@ -146,6 +146,44 @@ function renderReport(r, usage, live, took) {
   $("report").innerHTML = `<div class="reviews">${cards || '<div class="empty">no reviews produced</div>'}</div>${unres}${errs}${meta}<details><summary>raw report JSON</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
 }
 
+// -- model selection ---------------------------------------------------------------------
+// Keys never leave the browser except to the provider you pick.
+const PROVIDERS = {
+  anthropic: { key: "Anthropic API key", hint: "sk-ant-…", models: ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"] },
+  openrouter: { base: "https://openrouter.ai/api/v1", key: "OpenRouter API key", hint: "sk-or-…", models: ["meta-llama/llama-3.3-70b-instruct:free"] },
+  groq: { base: "https://api.groq.com/openai/v1", key: "Groq API key", hint: "gsk_…", models: ["llama-3.3-70b-versatile"] },
+  llm7: { base: "https://api.llm7.io/v1", fixedKey: "unused", models: ["gpt-4.1-nano-2025-04-14"] },
+  custom: { custom: true, key: "API key (if the endpoint needs one)", hint: "", models: [] },
+};
+function providerChanged() {
+  const p = PROVIDERS[$("provider").value];
+  $("key-row").style.display = p.fixedKey ? "none" : "";
+  $("base-row").style.display = p.custom ? "" : "none";
+  $("key-label").textContent = p.key || ""; $("key").placeholder = p.hint || "";
+  $("model-ids").innerHTML = p.models.map((m) => `<option value="${m}">`).join("");
+  $("model").value = p.models[0] || ""; $("model").placeholder = p.custom ? "model id" : "";
+}
+$("provider").addEventListener("change", providerChanged);
+providerChanged();
+function liveLLM(usage) {
+  const id = $("provider").value, p = PROVIDERS[id], key = p.fixedKey || $("key").value.trim(), model = $("model").value.trim();
+  if (id === "anthropic") return anthropicLLM(key, model, 1024, usage);
+  return openAICompatLLM(p.custom ? $("base").value.trim() : p.base, key, model, 1024, usage);
+}
+
+// -- benchmark leaderboard (docs/benchmark.json, written by `handreview-bench report`) -----
+fetch("benchmark.json").then((r) => (r.ok ? r.json() : null)).then((b) => {
+  if (!b) return;
+  const rows = Object.entries(b.baselines).map(([name, s]) => ({ name, s, cls: name.startsWith("oracle") ? "oracle" : "" }));
+  for (const m of b.models) for (const [cond, s] of Object.entries(m.conditions || {})) rows.push({ name: `${m.model} · ${cond}`, s, cls: "model" });
+  rows.sort((x, y) => x.s.ev_loss_bb - y.s.ev_loss_bb);
+  const max = Math.max(...rows.map((r) => r.s.ev_loss_bb));
+  $("bench-note").textContent = `Hero faces a river bet from one of max-exploit's five bots and must call or fold. The bots are explicit strategies, so the range behind each bet, and the value of calling, are exact. A model is scored by the big blinds it gives up per decision.` +
+    (b.models.some((m) => Object.keys(m.conditions || {}).length) ? " Each model is run three ways: on the hand alone (history), with computed facts added (facts), and with a one-line read on the opponent (read)." : " No model has been run yet; the rows below are baselines that need no model.");
+  $("bench-rows").innerHTML = rows.map((r) => `<div class="brow ${r.cls}"><span>${esc(r.name)}</span><span class="t"><i style="width:${(100 * r.s.ev_loss_bb) / max}%"></i></span><span class="n">${(100 * r.s.accuracy).toFixed(1)}%, ${r.s.ev_loss_bb.toFixed(2)} bb</span></div>`).join("");
+  $("bench").style.display = "";
+}).catch(() => {});
+
 // -- boot ------------------------------------------------------------------------------
 async function loadSample(file) {
   $("hand").value = await fetch(`hands/${file}`).then((r) => r.text());
@@ -155,4 +193,5 @@ async function loadSample(file) {
 $("samples").innerHTML = SAMPLES.map(([f, label]) => `<span class="chip" data-f="${f}">${label}</span>`).join("");
 document.querySelectorAll("#samples .chip").forEach((c) => c.addEventListener("click", () => loadSample(c.dataset.f)));
 sample1 = await fetch("hands/sample_1.txt").then((r) => r.text());
-loadSample("sample_1.txt");
+await loadSample("sample_1.txt");
+if (mode === "demo" && !$("go").disabled) $("go").click();  // show the pipeline working on arrival
