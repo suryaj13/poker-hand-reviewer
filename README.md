@@ -43,6 +43,14 @@ LLMs are bad at poker math, so the pipeline doesn't ask them to do any. Before a
 Computed: hero has high card + flush draw + open-ended straight draw; equity vs a random hand 62%. Use these numbers, don't guess.
 ```
 
+Equity vs a random hand is too generous once villain shows strength, so `ranges.py` also infers villain's likely range from the action: villain's last preflop action (open, call, 3-bet, call vs 3-bet, 4-bet) picks a preset range, then each postflop bet, raise or call drops the combos that miss the board (no improvement, no draw). Only actions before hero's decision count. On `sample_2.txt` (hero's JJ vs a 3-bettor on Qd 8s 3h), the flop prompt becomes:
+
+```
+Computed: hero has one pair (Js); equity vs a random hand 76%; equity vs Reg's likely range (3-bet preflop, then bet flop, 25 combos) 30%. Use these numbers, don't guess.
+```
+
+The presets are hand-written, not solver output, and the postflop filter models no bluffs, so the range number leans pessimistic. The prompt says which range it assumed so the reviewer can weigh it. (Seed 0; exact on turn and river, 3,000-sample Monte Carlo before that.)
+
 The 7-card evaluator is checked against brute-force best-of-5 on random hands. The browser app runs a JS port that has to match it exactly on 3,000 random hands (`tests/test_web_parity.py`).
 
 ## failure handling (the actual point)
@@ -69,7 +77,7 @@ Parses PokerStars-style hold'em histories, cash and tournament: amounts with tho
 
 **4-card Omaha (PLO) works too**, with its own math. The game comes from the header (`Omaha Pot Limit`), and since an Omaha hand is exactly two hole cards plus exactly three board cards, `equity.py` scores the best of those 60 five-card hands: four hearts in hand with one on the board is not a flush, and the ace of hearts on a four-heart board is not the nut flush. Draws count only two-hole-card hands (an Omaha flush draw needs two of the suit in hand, and one connecting board card is no straight draw at all), with wraps named as such. Equity vs a random 4-card hand is seeded Monte Carlo over 6,000 deals (standard error under 0.7 points), cached per spot so a judge retry doesn't redo it. Each player has 60 five-card hands per deal, so the five-card values come from lookup tables keyed by sorted ranks (6,175 non-flush, 1,287 flush entries, built once in 0.06 s from `evaluate7` itself): 1,500 deals went from 1.03–1.05 s to 0.054–0.059 s with identical results (same seed, same deals), and 6,000 deals take 0.22–0.23 s (median of 3 per street, 2-vCPU Intel Xeon @ 2.1 GHz cloud container, Python 3.13; `python scripts/bench_equity.py`). Games this math would get wrong (Hi/Lo, 5- and 6-card Omaha, stud, draw) are refused with a parse error instead of reviewed with hold'em numbers, and so is a hand whose hole-card count doesn't match its game. The web app reviews hold'em only and says so when it is given an Omaha hand.
 
-The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a JS port of the parser and the graph: same prompts, same judge rules, same retry and timeout handling. `tests/test_web_parity.py` checks it against the Python.
+The [web app](https://suryaj13.github.io/poker-hand-reviewer/) in `docs/` is a JS port of the parser and the graph: same prompts (except the villain-range equity, not ported yet), same judge rules, same retry and timeout handling. `tests/test_web_parity.py` checks it against the Python.
 
 ## benchmark: can a model catch a bluff?
 
@@ -194,6 +202,7 @@ Everything except Anthropic goes through one dependency-free OpenAI-compatible a
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)
+  - done in the Python pipeline for hold'em (`ranges.py`: range notation parser, preflop presets by action, postflop narrowing, exact/MC equity vs range, fed into review prompts); the browser app still shows equity vs a random hand only, JS port pending
 - [x] trace logging (per-node latency, tokens, cost) and an HTTP service around the pipeline
 - [x] batch mode over a full session export
 - [x] 4-card Omaha (PLO): parser, two-hole-card evaluator, Omaha draws and equity in the review prompts (CLI, service, batch; the web app refuses Omaha instead of using hold'em math)

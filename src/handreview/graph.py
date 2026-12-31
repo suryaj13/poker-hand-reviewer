@@ -17,6 +17,7 @@ from langgraph.types import Send
 from .equity import describe, equity
 from .llm import LLM, LLMError, call_json
 from .parser import Hand
+from .ranges import equity_vs_range, infer_range
 
 REVIEW_KEYS = {"street", "hero_action", "grade", "reason", "better_line"}
 GRADES = {"good", "ok", "mistake", "blunder"}
@@ -47,8 +48,14 @@ def equity_line(hand: Hand, street: str) -> str:
     board = hand.board_on(street)
     eq = _equity(tuple(hand.hero_cards), tuple(board), hand.game)
     rule = " (Omaha: exactly two hole cards play)" if hand.game == "omaha" else ""
-    return (f"Computed: hero has {describe(hand.hero_cards, board, hand.game)}{rule}; "
-            f"equity vs a random hand {eq:.0%}. Use these numbers, don't guess.")
+    line = (f"Computed: hero has {describe(hand.hero_cards, board, hand.game)}{rule}; "
+            f"equity vs a random hand {eq:.0%}")
+    vr = infer_range(hand, street) if hand.game == "holdem" else None  # presets are hold'em ranges
+    if vr is not None:
+        req = equity_vs_range(hand.hero_cards, board, vr.combos)
+        line += (f"; equity vs {vr.villain}'s likely range ({vr.label()}, "
+                 f"{len(vr.combos)} combos) {req:.0%}")
+    return line + ". Use these numbers, don't guess."
 
 
 @functools.lru_cache(maxsize=256)
