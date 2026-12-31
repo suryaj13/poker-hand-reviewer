@@ -35,26 +35,38 @@ def _straight_high(mask: int) -> int:
     return -1
 
 
+_CARDS = {r + s: (RANKS.index(r), SUITS.index(s)) for r in RANKS for s in SUITS}
+
+
+def _parse(c: str) -> tuple[int, int]:
+    """`card`, through a lookup for the canonical spelling ('Ah'); other spellings still parse."""
+    return _CARDS.get(c) or card(c)
+
+
+def _score(cat: int, kick: list[int]) -> int:
+    v = cat
+    for k in (kick + [0] * 5)[:5]:
+        v = v * 16 + k
+    return v
+
+
 def evaluate7(cards: list[str]) -> int:
-    rs = [card(c) for c in cards]
+    return _evaluate_parsed([_parse(c) for c in cards])
+
+
+def _evaluate_parsed(rs: list[tuple[int, int]]) -> int:
+    """`evaluate7` on (rank, suit) pairs: equity's inner loops call this with cards parsed once."""
     counts = [0] * 13
-    suits: list[list[int]] = [[] for _ in range(4)]
+    suits: list[list[int]] = [[], [], [], []]
     for r, s in rs:
         counts[r] += 1
         suits[s].append(r)
-
-    def score(cat: int, kick: list[int]) -> int:
-        v = cat
-        for k in (kick + [0] * 5)[:5]:
-            v = v * 16 + k
-        return v
-
-    for s in suits:
-        if len(s) >= 5:
-            mask = sum(1 << r for r in s)
-            hi = _straight_high(mask)
-            if hi >= 0:
-                return score(8, [hi])
+    score = _score
+    flush = next((s for s in suits if len(s) >= 5), None)
+    if flush is not None:
+        hi = _straight_high(sum(1 << r for r in flush))
+        if hi >= 0:
+            return score(8, [hi])
     by_count = sorted(((counts[r], r) for r in range(13) if counts[r]), reverse=True)
     if by_count[0][0] == 4:
         quad = by_count[0][1]
@@ -65,9 +77,8 @@ def evaluate7(cards: list[str]) -> int:
         t = trips[0]
         p = max(trips[1:] + pairs)
         return score(6, [t, p])
-    for s in suits:
-        if len(s) >= 5:
-            return score(5, sorted(s, reverse=True)[:5])
+    if flush is not None:
+        return score(5, sorted(flush, reverse=True)[:5])
     hi = _straight_high(sum(1 << r for r in range(13) if counts[r]))
     if hi >= 0:
         return score(4, [hi])
@@ -258,24 +269,59 @@ def equity(hero: list[str], board: list[str], iters: int = 3000, seed: int = 0,
     dead = set(hero) | set(board)
     deck = [c for c in DECK if c not in dead]
     need = 5 - len(board)
+    parsed = {c: _parse(c) for c in deck + hero + board}
+    hero_c, board_c = [parsed[c] for c in hero], [parsed[c] for c in board]
+    ev = _evaluate_parsed
     win = total = 0.0
-    if need <= 1:  # exact: every villain hand x every runout
-        for v in itertools.combinations(deck, 2):
-            rest = [c for c in deck if c not in v]
-            for run in itertools.combinations(rest, need):
-                b = board + list(run)
-                h, w = evaluate7(hero + b), evaluate7(list(v) + b)
-                win += 1.0 if h > w else 0.5 if h == w else 0.0
-                total += 1
+    if need <= 1:  # exact: every runout x every villain hand
+        deck_c = [parsed[c] for c in deck]
+        for run in itertools.combinations(range(len(deck_c)), need):
+            b = board_c + [deck_c[i] for i in run]
+            h = ev(hero_c + b)  # depends only on the runout: once per runout
+            rest = [c for i, c in enumerate(deck_c) if i not in run]
+            w_win, w_total = _exact_vs_all(h, b, rest)
+            win += w_win
+            total += w_total
         return win / total
     rng = random.Random(seed)
     for _ in range(iters):
-        draw = rng.sample(deck, 2 + need)
-        b = board + draw[2:]
-        h, w = evaluate7(hero + b), evaluate7(draw[:2] + b)
+        draw = rng.sample(deck, 2 + need)  # same deals, in the same order, as before parsing
+        b = board_c + [parsed[c] for c in draw[2:]]
+        h, w = ev(hero_c + b), ev([parsed[draw[0]], parsed[draw[1]]] + b)
         win += 1.0 if h > w else 0.5 if h == w else 0.0
         total += 1
     return win / total
+
+
+def _exact_vs_all(h: int, board: list[tuple[int, int]],
+                  rest: list[tuple[int, int]]) -> tuple[float, int]:
+    """Hero (score `h`) against every two-card hand from `rest` on a full five-card `board`:
+    (pot share won, hands counted).
+
+    Five board cards leave at most one suit with three or more of them, and only that suit can
+    make anyone a flush (two hole cards of any other suit reach four at most). So a villain
+    hand's score depends only on its two ranks and on which of its cards are that suit, and
+    each such class is scored once with a real card pair from it. Wins are counted in halves,
+    so they come out exactly as scoring every hand would give.
+    """
+    per_suit = [0, 0, 0, 0]
+    for _, s in board:
+        per_suit[s] += 1
+    fs = next((s for s in range(4) if per_suit[s] >= 3), -1)
+    classes: dict[tuple, list] = {}
+    for a, b in itertools.combinations(rest, 2):
+        ka, kb = (a[0], a[1] == fs), (b[0], b[1] == fs)
+        key = (ka, kb) if ka <= kb else (kb, ka)
+        entry = classes.get(key)
+        if entry is None:
+            classes[key] = [a, b, 1]
+        else:
+            entry[2] += 1
+    win, ev = 0.0, _evaluate_parsed
+    for a, b, n in classes.values():
+        w = ev([a, b] + board)
+        win += n * (1.0 if h > w else 0.5 if h == w else 0.0)
+    return win, sum(e[2] for e in classes.values())
 
 
 def _equity_omaha(hero: list[str], board: list[str], iters: int, seed: int) -> float:

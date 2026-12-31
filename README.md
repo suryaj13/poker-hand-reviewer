@@ -43,6 +43,17 @@ LLMs are bad at poker math, so the pipeline doesn't ask them to do any. Before a
 Computed: hero has high card + flush draw + open-ended straight draw; equity vs a random hand 62%. Use these numbers, don't guess.
 ```
 
+Exact turn equity used to take half a second per call, which the service paid on every turn review. It now takes 0.026–0.031 s with identical results, from three changes: hero's hand depends only on the runout, so it is scored once per river card instead of once per (river, villain hand) pair; cards are parsed to (rank, suit) once per call instead of on every evaluation; and on a full five-card board at most one suit can make a flush (two hole cards of any other suit reach four at most), so a villain hand's score depends only on its two ranks and which of its cards are that suit, and each of those classes is scored once instead of all 990 hands. Win shares are counted in halves, so the sums are exact whatever the order. `tests/test_equity.py` checks `equity` for exact equality with the plain every-hand loop on 24 random rivers, 6 random turns and flush-heavy boards (five, four and three of a suit, rainbow, quads), and checks seeded Monte Carlo is unchanged; raising the flush threshold to four suited cards makes three of them fail. Interleaved runs of the old and new code, median of 3 calls each (`python scripts/bench_equity.py`, 2-vCPU Intel Xeon @ 2.3 GHz cloud container, Python 3.13):
+
+| spot | before (s) | after (s) |
+|---|---|---|
+| hold'em turn, exact | 0.499–0.524 | 0.026–0.031 |
+| hold'em river, exact | 0.012–0.013 | 0.001 |
+| hold'em flop, 3,000 deals | 0.039–0.040 | 0.032–0.034 |
+| hold'em preflop, 3,000 deals | 0.046–0.056 | 0.034–0.035 |
+
+Omaha (its own lookup-table path, below) is unchanged at 0.045–0.054 s for 1,500 deals. The browser app's JS port (`docs/engine.js`) does the same grouping, so the turn bar no longer blocks the page: warm turn equity in Node 22 went from 97–137 ms to 6.7–10.2 ms (median of 5 calls, after a warm-up spot, two interleaved runs), and `tests/test_web_parity.py` still requires it to equal the Python to 1e-12 on every sample hand plus the flush-heavy boards.
+
 The 7-card evaluator is checked against brute-force best-of-5 on random hands. The browser app runs a JS port that has to match it exactly on 3,000 random hands (`tests/test_web_parity.py`).
 
 ## failure handling (the actual point)

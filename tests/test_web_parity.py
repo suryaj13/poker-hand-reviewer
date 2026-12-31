@@ -56,6 +56,9 @@ def test_js_equity_matches_python():
     for path in HANDS:
         h = parse_hand(path.read_text())
         spots += [(h.hero_cards, h.board_on(s)) for s in ("preflop", "flop", "turn", "river")]
+    from test_equity import FLUSH_SPOTS
+
+    spots += FLUSH_SPOTS  # boards where the grouped exact enumeration has to get flushes right
     out = json.loads(subprocess.run(["node", str(ROOT / "docs" / "equity_parity.js")],
                                     input=json.dumps({"hands": hands, "spots": spots}),
                                     capture_output=True, text=True, check=True).stdout)
