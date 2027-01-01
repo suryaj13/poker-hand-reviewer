@@ -55,6 +55,10 @@
   .btn:disabled { opacity:.45; cursor:default; }
   .felt { background:radial-gradient(ellipse at 50% 30%, #17604a 0%, var(--felt) 75%); border-radius:18px; box-shadow:0 0 0 1px #1f6b52 inset, 0 0 0 6px #171210, 0 0 0 7px #2a211c; margin:6px; padding:18px 20px; display:grid; grid-template-columns:auto repeat(4, minmax(0,1fr)); gap:16px; }
   @media (max-width:760px) { .felt { grid-template-columns:1fr 1fr; } }
+  /* the pipeline graph's labels are unreadable squeezed to phone width: keep it legible and let it scroll */
+  .graphwrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  main > section, main > aside { min-width:0; } /* grid items otherwise grow to fit the graph */
+  @media (max-width:760px) { #graph { min-width:640px; } }
   .felt .st h4 { margin:0 0 8px; font-size:13px; color:#9ef0cf; font-weight:600; }
   .cards { display:flex; gap:4px; min-height:62px; margin-bottom:8px; }
   .pc { width:40px; height:58px; background:linear-gradient(180deg,#fff,#eceff3); border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:700; font-size:17px; line-height:1.05; box-shadow:0 3px 8px #0008; }
@@ -145,7 +149,7 @@
     <div class="card"><h2>The hand, with computed equity on every street</h2><div class="felt" id="felt"></div></div>
     <div class="card">
       <h2>Pipeline <span id="demotag"></span></h2>
-      <svg id="graph" viewBox="0 0 900 250" width="100%" role="img" aria-label="plan, parallel street reviews, judge, finalize"></svg>
+      <div class="graphwrap"><svg id="graph" viewBox="0 0 900 250" width="100%" role="img" aria-label="plan, parallel street reviews, judge, finalize"></svg></div>
       <div class="log" id="log" aria-live="polite"></div>
     </div>
     <div class="card">

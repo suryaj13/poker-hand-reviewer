@@ -138,7 +138,10 @@ No-model reviewers on the 400 cases (deterministic, computed on CPU with `handre
 ```bash
 handreview-verdicts baselines
 handreview-verdicts run --models groq:llama-3.3-70b-versatile --condition facts   # resumable, rows in bench/results/verdicts/
+handreview-verdicts run --models groq:llama-3.3-70b-versatile --pipeline          # the full LangGraph pipeline instead
 ```
+
+**Grading the whole pipeline, not one call.** `--pipeline` writes each case as a PokerStars hand history (blinds 0.5/1, so chips are big blinds) ending with hero's call or fold, and runs it through the same graph the CLI and service use: the planner picks streets, reviewers run in parallel, the judge sends bad reviews back. The river review is graded with the same rules. If the planner skips the river, or the judge still rejects it after the last round, the case has no verdict and counts as wrong, because that is a coach that missed the decision. The history is checked to add up before anything runs: parsed back, the pot before hero's decision and the price to call must equal the spot's, and all 400 histories pass (`tests/test_verdicts.py`). The pipeline sees what it sees in production, the history plus its own equity against a random hand; it gets neither the break-even equity that `facts` adds nor the villain read that `read` adds, so its information sits between the single-call `history` and `facts` conditions. It is tested with a scripted model (honest reviews, a planner that skips the river, a judge retry); no real model has been run through it yet.
 
 ## run it as a service, with every model call traced
 
@@ -201,7 +204,7 @@ Everything except Anthropic goes through one dependency-free OpenAI-compatible a
 - [x] a labelled benchmark with an exact answer key (200 river spots graded by max-exploit's range reader)
 - [x] model selection across providers, including free ones
 - [ ] grade the reviewer's written verdicts against the same answer key (today the benchmark scores the call-or-fold decision)
-  - done: `handreview-verdicts` grades call/fold reviews of all 200 spots (verdict, better line, contradictions) with no-model baselines; still to do: a real model run, and grading verdicts from the full LangGraph pipeline rather than a single review call
+  - done: `handreview-verdicts` grades call/fold reviews of all 200 spots (verdict, better line, contradictions) with no-model baselines; `--pipeline` grades verdicts from the full LangGraph pipeline on each spot's hand history; still to do: a real model run (single call and pipeline)
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)
