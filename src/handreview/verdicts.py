@@ -25,8 +25,9 @@ import sys
 from pathlib import Path
 
 from . import bench
-from .graph import GRADES, REVIEW_KEYS
+from .graph import GRADES, REVIEW_KEYS, review_hand
 from .llm import LLM, LLMError, call_json
+from .parser import STREETS, parse_hand
 
 APPROVE, FLAG = frozenset({"good", "ok"}), frozenset({"mistake", "blunder"})
 ACTIONS = ("call", "fold")
@@ -146,11 +147,111 @@ def baselines(spots: list[dict]) -> dict[str, dict]:
     }
 
 
+_SPOT_ACT = re.compile(r"^(hero|villain) (checks|calls|bets|raises to)(?: ([\d.]+)bb)?$")
+_BOARD_AT = {"flop": 3, "turn": 4, "river": 5}
+
+
+def spot_history(spot: dict, hero_action: str) -> str:
+    """The spot as a PokerStars hand history (blinds 0.5/1, so chips are big blinds) ending with
+    hero's river `hero_action`: the input the LangGraph pipeline reviews in production.
+
+    Spot actions are converted to PokerStars amounts (a call is the increment, a raise is written
+    "raises <increment> to <total>"), and the result is checked to add up: parsed back, the pot
+    before hero's decision and the price to call must equal the spot's `pot_bb` and `to_call_bb`.
+    """
+    if hero_action not in ACTIONS:
+        raise ValueError(f"hero_action must be call or fold, not {hero_action!r}")
+    name = {"hero": "Hero", "villain": "Villain"}
+    hero_sb = spot["hero_position"].startswith("button")  # heads-up, the button posts the small blind
+    sb, bb = ("Hero", "Villain") if hero_sb else ("Villain", "Hero")
+    stack = spot["stacks_bb"]
+    lines = [f"PokerStars Hand #{re.sub(r'[^0-9A-Za-z_]', '_', spot['id'])}: Hold'em No Limit (0.5/1)",
+             f"Seat 1: Hero ({stack:g} in chips)", f"Seat 2: Villain ({stack:g} in chips)",
+             f"{sb}: posts small blind 0.5", f"{bb}: posts big blind 1", "*** HOLE CARDS ***",
+             f"Dealt to Hero [{' '.join(spot['hero'])}]"]
+    board = spot["board"]
+    for street in STREETS:
+        acts = spot["streets"].get(street, [])
+        if street != "preflop":
+            n = _BOARD_AT[street]
+            shown = f"[{' '.join(board[:3])}]" if n == 3 else f"[{' '.join(board[:n - 1])}] [{board[n - 1]}]"
+            lines.append(f"*** {street.upper()} *** {shown}")
+        put = {"Hero": 0.0, "Villain": 0.0}
+        if street == "preflop":
+            put[sb], put[bb] = 0.5, 1.0
+        for act in acts:
+            m = _SPOT_ACT.match(act)
+            if not m:
+                raise ValueError(f"spot {spot['id']}: can't render action {act!r}")
+            who, verb, amt = name[m[1]], m[2], float(m[3] or 0)
+            if verb == "checks":
+                lines.append(f"{who}: checks")
+            elif verb == "calls":
+                lines.append(f"{who}: calls {amt:g}")
+                put[who] += amt
+            elif verb == "bets":
+                lines.append(f"{who}: bets {amt:g}")
+                put[who] += amt
+            else:
+                lines.append(f"{who}: raises {round(amt - max(put.values()), 2):g} to {amt:g}")
+                put[who] = amt
+    lines.append(f"Hero: calls {spot['to_call_bb']:g}" if hero_action == "call" else "Hero: folds")
+    text = "\n".join(lines) + "\n"
+    pot, to_call = _pot_before_last(parse_hand(text))
+    if abs(pot - spot["pot_bb"]) > 0.051 or abs(to_call - spot["to_call_bb"]) > 0.051:
+        raise ValueError(f"spot {spot['id']}: history adds up to pot {pot:g}bb, {to_call:g}bb to call, "
+                         f"not {spot['pot_bb']:g}bb and {spot['to_call_bb']:g}bb")
+    return text
+
+
+def _pot_before_last(hand) -> tuple[float, float]:
+    """(pot, hero's price to call) just before the hand's last action, from parsed actions."""
+    pot, last = 0.0, {}
+    for street in STREETS:
+        street_put: dict[str, float] = {}
+        acts = hand.actions[street]
+        if street == "river":
+            acts = acts[:-1]
+        for a in acts:
+            if a.verb in ("posts", "calls", "bets"):
+                street_put[a.player] = street_put.get(a.player, 0.0) + a.amount
+            elif a.verb == "raises":
+                street_put[a.player] = a.amount
+        pot += sum(street_put.values())
+        last = street_put
+    return pot, max(last.values(), default=0.0) - last.get(hand.hero, 0.0)
+
+
+def pipeline_review(llm: LLM, spot: dict, hero_action: str, timeout_s: float = 90.0
+                    ) -> tuple[dict | None, str, int]:
+    """Run the full LangGraph pipeline (plan, parallel street reviews, judge with retries) on the
+    spot's hand history and return (its river review or None, detail, judge rounds).
+
+    No river review means the planner skipped the river or every attempt failed; it is graded as
+    no verdict, like an unparseable single-call review.
+    """
+    report = review_hand(parse_hand(spot_history(spot, hero_action)), llm, timeout_s=timeout_s)
+    river = next((r for r in report["reviews"] if r.get("street") == "river"), None)
+    detail = "; ".join(report["errors"])[:200]
+    if river is None:
+        detail = detail or "pipeline produced no river review"
+    elif "river" in report["unresolved"] or verdict(river) is None:
+        detail, river = detail or f"judge left the river unresolved (grade {river.get('grade')!r})", None
+    return river, detail, report["rounds"]
+
+
 def run_model(spec: str, llm: LLM, spots: list[dict], condition: str = "facts",
-              out_dir: Path = RESULTS, log=print) -> dict:
+              out_dir: Path = RESULTS, log=print, pipeline: bool = False) -> dict:
     """Review every case, append each graded row to a .jsonl as it lands (so a rerun resumes),
-    then write the score next to it."""
+    then write the score next to it.
+
+    `pipeline=True` reviews each case through the full LangGraph pipeline on the spot's hand
+    history instead of one review call on the benchmark's description (`condition` is then
+    "pipeline": the pipeline sees what it sees in production, the history and its own equity).
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
+    if pipeline:
+        condition = "pipeline"
     slug = "".join(c if c.isalnum() else "-" for c in f"{spec}-{condition}").strip("-")
     log_path = out_dir / f"{slug}.jsonl"
     done = {}
@@ -162,11 +263,16 @@ def run_model(spec: str, llm: LLM, spots: list[dict], condition: str = "facts",
         for i, (spot, action) in enumerate(cases(spots)):
             if (spot["id"], action) in done:
                 continue
-            review, detail = review_case(llm, spot, action, condition)
+            extra = {}
+            if pipeline:
+                review, detail, extra["rounds"] = pipeline_review(llm, spot, action)
+            else:
+                review, detail = review_case(llm, spot, action, condition)
             if review is None and bench.refused(detail):
                 raise RuntimeError(f"{spec}: the provider refused the request, nothing was scored ({detail})")
             row = {**grade_review(spot, action, review), "detail": detail,
-                   "grade": review and review.get("grade"), "better_line": review and review.get("better_line")}
+                   "grade": review and review.get("grade"), "better_line": review and review.get("better_line"),
+                   **extra}
             done[(spot["id"], action)] = row
             f.write(json.dumps(row) + "\n")
             f.flush()
@@ -187,6 +293,8 @@ def main(argv: list[str] | None = None) -> None:
     r = sub.add_parser("run", help="have models review every case and grade the verdicts")
     r.add_argument("--models", nargs="+", required=True)
     r.add_argument("--condition", default="facts", choices=bench.CONDITIONS)
+    r.add_argument("--pipeline", action="store_true",
+                   help="review through the full LangGraph pipeline on each spot's hand history")
     args = p.parse_args(argv)
     spots = bench.load_spots()
     if args.cmd == "baselines":
@@ -194,11 +302,11 @@ def main(argv: list[str] | None = None) -> None:
         return
     for spec in args.models:
         try:
-            res = run_model(spec, models.resolve(spec), spots, args.condition)
+            res = run_model(spec, models.resolve(spec), spots, args.condition, pipeline=args.pipeline)
         except Exception as e:  # noqa: BLE001 - one bad model must not sink the others
             print(f"{spec}: {e}", file=sys.stderr)
             continue
-        print(f"{spec} [{args.condition}] verdicts right {res['accuracy']:.1%}, "
+        print(f"{spec} [{res['condition']}] verdicts right {res['accuracy']:.1%}, "
               f"false alarms {res['false_alarm_rate']:.1%}, misses {res['miss_rate']:.1%}")
 
 
