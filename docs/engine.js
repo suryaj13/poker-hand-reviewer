@@ -74,6 +74,47 @@ export function potByStreet(h) {
   return out;
 }
 
+// -- pot math at hero's decisions (mirrors pot.py) -----------------------------------------
+export function decisions(h) {
+  const total = Object.fromEntries(Object.keys(h.stacks).map((p) => [p, 0]));
+  const folded = new Set();
+  const out = [];
+  for (const street of STREETS) {
+    const streetIn = Object.fromEntries(Object.keys(h.stacks).map((p) => [p, 0]));
+    for (const a of h.actions[street]) {
+      if (a.player === h.hero && a.verb !== "posts" && a.verb !== "antes") {
+        const behind = h.stacks[h.hero] - total[h.hero];
+        const call = Math.min(Math.max(...Object.values(streetIn)) - streetIn[h.hero], behind);
+        const cap = h.stacks[h.hero];
+        const pot = Object.values(total).reduce((x, y) => x + y, 0);
+        let winnable = total[h.hero] + call;
+        for (const [p, v] of Object.entries(total)) if (p !== h.hero) winnable += Math.min(v, cap);
+        const live = Object.keys(h.stacks).filter((p) => p !== h.hero && !folded.has(p)).map((p) => h.stacks[p] - total[p]);
+        out.push({ street, verb: a.verb, pot, toCall: call, winnable: call ? winnable : pot, behind,
+                   effective: Math.min(behind, live.length ? Math.max(...live) : 0) });
+      }
+      if (a.verb === "folds") folded.add(a.player);
+      else if (a.verb === "antes") total[a.player] += a.amount;
+      else if (a.verb === "raises") { total[a.player] += a.amount - streetIn[a.player]; streetIn[a.player] = a.amount; }
+      else if (["posts", "calls", "bets"].includes(a.verb)) { total[a.player] += a.amount; streetIn[a.player] += a.amount; }
+    }
+  }
+  return out;
+}
+
+const pct = (x) => `${Math.floor(x * 100 + 0.5)}%`;
+const oneDp = (x) => (Number.isFinite(x) ? (Math.floor(x * 10 + 0.5) / 10).toFixed(1) : "-");
+
+export function potLine(h, street) {
+  const parts = decisions(h).filter((d) => d.street === street).map((d) => {
+    const facing = d.toCall
+      ? `facing ${fmt(d.toCall)} to call into ${fmt(d.pot)} (pot ${fmt(d.winnable)} after the call), a call needs ${pct(d.toCall / d.winnable)} equity`
+      : `pot ${fmt(d.pot)}, nothing to call`;
+    return `before hero ${d.verb}: ${facing}; effective stack ${fmt(d.effective)} (SPR ${oneDp(d.pot ? d.effective / d.pot : Infinity)})`;
+  });
+  return parts.length ? `Pot math: ${parts.join("; ")}.` : "";
+}
+
 // -- LLM plumbing (mirrors llm.call_json) -------------------------------------------------
 export class LLMError extends Error {
   constructor(reasons) { super(reasons.join("; ")); this.reasons = reasons; }
@@ -189,6 +230,7 @@ export async function reviewHand(hand, llm, { maxRounds = 2, timeoutS = 30, emit
         `Hero: ${hand.hero} holding ${hand.heroCards.join(" ")}, blinds ${fmt(hand.smallBlind)}/${fmt(hand.bigBlind)}, stacks ${pyDict(hand.stacks)}\n` +
         `${streetSummary(hand, street)}\n` +
         `${equityLine(hand, street)}\n` +
+        (potLine(hand, street) ? `${potLine(hand, street)}\n` : "") +
         (feedback[street] ? `A judge rejected your previous review: ${feedback[street]}\n` : "") +
         `grade must be one of ${pyList(GRADES)}.\n` + 'Return JSON: {"street", "hero_action", "grade", "reason", "better_line"}';
       try {
