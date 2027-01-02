@@ -17,6 +17,7 @@ from langgraph.types import Send
 from .equity import describe, equity
 from .llm import LLM, LLMError, call_json
 from .parser import Hand
+from .pot import pot_line
 
 REVIEW_KEYS = {"street", "hero_action", "grade", "reason", "better_line"}
 GRADES = {"good", "ok", "mistake", "blunder"}
@@ -91,6 +92,7 @@ def build_graph(llm: LLM, max_rounds: int = 2, timeout_s: float = 30.0):
             f"{hand.small_blind:g}/{hand.big_blind:g}, stacks {hand.stacks}\n"
             f"{hand.street_summary(street)}\n"
             f"{equity_line(hand, street)}\n"
+            + (f"{line}\n" if (line := pot_line(hand, street)) else "")
             + (f"A judge rejected your previous review: {payload['feedback']}\n"
                if payload.get("feedback") else "")
             + f"grade must be one of {sorted(GRADES)}.\n"

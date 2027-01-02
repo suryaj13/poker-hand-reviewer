@@ -43,6 +43,14 @@ LLMs are bad at poker math, so the pipeline doesn't ask them to do any. Before a
 Computed: hero has high card + flush draw + open-ended straight draw; equity vs a random hand 62%. Use these numbers, don't guess.
 ```
 
+The price comes next. `pot.py` replays the chips to each of hero's decisions on the street and adds a pot-math line: the pot, what it costs to continue, the equity a call needs, the effective stack and the SPR. For the river fold in `data/hands/sample_1.txt`:
+
+```
+Pot math: before hero folds: facing 30 to call into 58 (pot 88 after the call), a call needs 34% equity; effective stack 136 (SPR 2.3).
+```
+
+Antes and blinds are in the pot. A call for less than the bet is capped at hero's stack, and chips another player put in beyond what hero's whole stack can match are a side pot hero can't win, so they are left out of the pot a call plays for. The effective stack only counts opponents still in the hand. `tests/test_pot.py` checks every number against hand-worked chip counts on the sample hands, a tournament hand with antes and a three-way all-in with a short-stacked hero, and checks that the browser engine (`docs/engine.js`) prints the same lines.
+
 Exact turn equity used to take half a second per call, which the service paid on every turn review. It now takes 0.026–0.031 s with identical results, from three changes: hero's hand depends only on the runout, so it is scored once per river card instead of once per (river, villain hand) pair; cards are parsed to (rank, suit) once per call instead of on every evaluation; and on a full five-card board at most one suit can make a flush (two hole cards of any other suit reach four at most), so a villain hand's score depends only on its two ranks and which of its cards are that suit, and each of those classes is scored once instead of all 990 hands. Win shares are counted in halves, so the sums are exact whatever the order. `tests/test_equity.py` checks `equity` for exact equality with the plain every-hand loop on 24 random rivers, 6 random turns and flush-heavy boards (five, four and three of a suit, rainbow, quads), and checks seeded Monte Carlo is unchanged; raising the flush threshold to four suited cards makes three of them fail. Interleaved runs of the old and new code, median of 3 calls each (`python scripts/bench_equity.py`, 2-vCPU Intel Xeon @ 2.3 GHz cloud container, Python 3.13):
 
 | spot | before (s) | after (s) |
@@ -207,6 +215,7 @@ Everything except Anthropic goes through one dependency-free OpenAI-compatible a
   - done: `handreview-verdicts` grades call/fold reviews of all 200 spots (verdict, better line, contradictions) with no-model baselines; `--pipeline` grades verdicts from the full LangGraph pipeline on each spot's hand history; still to do: a real model run (single call and pipeline)
 - [ ] RAG tool: pull strategy notes from [rag-eval-engine](https://github.com/suryaj13/rag-eval-engine) into reviews
 - [x] equity calculator + hand evaluator, so the reviewer stops guessing at numbers
+- [x] pot math at every hero decision (pot, price, equity a call needs with side pots, effective stack, SPR) in the review prompts, Python and browser
 - [ ] equity vs a range inferred from villain's actions (not just a random hand)
 - [x] trace logging (per-node latency, tokens, cost) and an HTTP service around the pipeline
 - [x] batch mode over a full session export
